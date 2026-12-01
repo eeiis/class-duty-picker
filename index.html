@@ -536,6 +536,40 @@
       padding: 20px 8px;
       font-size: 0.92rem;
     }
+
+    /* ── 제작자 표기 (모든 탭 공통 하단 푸터) ── */
+    .credit-footer {
+      margin-top: 26px;
+      padding: 18px 8px 6px;
+      text-align: center;
+    }
+
+    .credit-footer .credit-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .credit-footer .credit-badge b {
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .credit-footer .credit-note {
+      margin: 9px 0 0;
+      font-size: 0.75rem;
+      color: #9aa4b2;
+      letter-spacing: 0.01em;
+    }
   </style>
 </head>
 <body>
@@ -799,6 +833,11 @@
         </table>
       </section>
     </div>
+
+    <footer class="credit-footer">
+      <div class="credit-badge">✍️ 만든 사람 <b>심예서</b></div>
+      <p class="credit-note">© 2026 심예서 · 토토 수업</p>
+    </footer>
   </div>
 
   <div id="toast" class="toast"></div>
