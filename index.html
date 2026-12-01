@@ -312,6 +312,44 @@
       background: #6d28d9;
     }
 
+    .wd-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 540px) {
+      .wd-seg {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .wd-seg-btn {
+      border: 1.5px solid #ddd6fe;
+      background: #fff;
+      color: #6b7684;
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.35;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      word-break: keep-all;
+    }
+
+    .wd-seg-btn:hover {
+      border-color: #c4b5fd;
+    }
+
+    .wd-seg-btn.active {
+      background: #f5f3ff;
+      border-color: #7c3aed;
+      color: #6d28d9;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.12);
+    }
+
     .mode-tabs {
       flex-wrap: wrap;
     }
@@ -859,28 +897,43 @@
       </section>
     </div>
 
-    <!-- ───────── 모드 3: 평일수업 (인원에 따라 역할 자동 전환) ───────── -->
+    <!-- ───────── 모드 3: 평일수업 (수업 받는 인원에 따라 역할 자동 전환) ───────── -->
     <div id="panel3" style="display: none;">
       <section class="card wd-card">
         <div class="section-title">
-          <span>👥 평일수업 참여자 (<span id="wdPeopleCount">5</span>명)</span>
-          <span class="badge wd-badge">2~10명</span>
+          <span>👩‍🏫 진행자 (선생님) <span id="wdTeacherCount">4</span>명</span>
+          <span class="badge wd-badge">2~4명</span>
+        </div>
+        <p class="wm-hint" style="margin-bottom: 0;">
+          위 <b>참여자 명단</b>을 진행자로 그대로 써요. (다른 탭과 같은 2~4명 명단이에요)
+        </p>
+      </section>
+
+      <section class="card wd-card">
+        <div class="section-title">
+          <span>👧 수업 받는 인원 (<span id="wdStudentVal">4</span>명)</span>
+          <span id="wdStudentBadge" class="badge wd-badge">4명 이하</span>
         </div>
         <p class="wm-hint">
-          평일수업은 이 명단을 따로 써요. 위 탭들의 2~4명 명단과 섞이지 않아요.
+          이번 수업을 <b>듣는 학생 수</b>예요. 진행자 인원과는 따로이고, 이 숫자로 <b>뽑을 역할</b>이 정해져요.
         </p>
-        <div id="wdPeopleGrid" class="people-grid"></div>
-        <div class="row-actions">
-          <button class="btn btn-secondary" onclick="addWdPerson()">+ 사람 추가</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(2)">2명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(3)">3명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(4)">4명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(5)">5명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(6)">6명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(7)">7명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(8)">8명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(9)">9명</button>
-          <button class="btn btn-secondary" onclick="setWdPreset(10)">10명</button>
+        <div class="wd-seg">
+          <button id="wdSegSmall" class="wd-seg-btn active" onclick="setWdStudentBand('small')">
+            4명 이하 · 🎓 수업 / 📷 카메라
+          </button>
+          <button id="wdSegBig" class="wd-seg-btn" onclick="setWdStudentBand('big')">
+            5명 이상 · 🌲 숲 / 🍳 요리
+          </button>
+        </div>
+        <div class="settings-grid" style="margin-top: 12px;">
+          <div class="setting-box">
+            <span class="setting-label">학생 수</span>
+            <div class="stepper">
+              <button onclick="changeSetting('wdStudents', -1)">−</button>
+              <span id="wdStudentsNum">4</span>
+              <button onclick="changeSetting('wdStudents', 1)">+</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -920,8 +973,8 @@
           <label class="locked" id="wdRule2">✅ 한 수업에 수업·카메라 중복 없음 (자동 보장)</label>
         </div>
         <div id="wdHalfNote" class="wm-hint" style="display: none; margin: 10px 0 0;">
-          <b>5명 이상</b>은 카메라 없이 <b>🌲 숲 · 🍳 요리 반반</b>으로 전원 배정해요.
-          (홀수 인원은 숲·요리가 3/2, 4/3처럼 번갈아 맡아 횟수가 골고루 돌아가요)
+          <b>수업 받는 인원이 5명 이상</b>이면 카메라 없이 <b>🌲 숲 · 🍳 요리 반반</b>으로
+          진행자 전원을 매 수업 배정해요. (진행자 4명 → 숲2·요리2, 3명 → 숲2·요리1 교대, 2명 → 숲1·요리1)
         </div>
       </section>
 
@@ -939,6 +992,7 @@
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="copyResultWd()">📋 결과 복사</button>
           </div>
         </div>
+        <p id="wdResultCaption" class="wm-hint" style="margin-bottom: 10px;"></p>
         <div id="resultsListWd" class="results-list"></div>
       </section>
 
@@ -1316,16 +1370,17 @@
     // === WM-PLAN-END ===
 
     /* ============================================================
-       📅 평일수업 배정 (인원에 따라 역할이 자동으로 바뀜)
-       - 4명 이하: 🎓 수업 / 📷 카메라 (설정한 인원, 남는 사람은 쉼)
-       - 5명 이상: 🌲 숲 / 🍳 요리 반반 (카메라 없음, 매 수업 전원 배정)
+       📅 평일수업 배정 (수업 받는 인원에 따라 역할이 자동으로 바뀜)
+       - 진행자(선생님)는 다른 탭과 같은 2~4명 명단
+       - 수업 받는 인원 4명 이하: 🎓 수업 / 📷 카메라 (설정한 인원, 남는 사람은 쉼)
+       - 수업 받는 인원 5명 이상: 🌲 숲 / 🍳 요리 반반 (카메라 없음, 매 수업 전원 배정)
        - 어느 쪽이든 개인별 역할 횟수·총 담당 횟수 편차 ≤ 1 보장
        ============================================================ */
     // === WD-PLAN-BEGIN ===
     // 반반: 매 수업마다 "아직 적게 맡은 사람"부터 채워 편차 ≤ 1을 보장하고,
     // 홀수 인원은 숲/요리가 큰 반을 번갈아 가져가 횟수가 고르게 돈다.
     function buildHalfHalfPlan(n, times) {
-      if (!Number.isInteger(n) || n < 5 || n > 10) return null;
+      if (!Number.isInteger(n) || n < 2 || n > 10) return null;
       if (!Number.isInteger(times) || times < 1 || times > 12) return null;
 
       const big = Math.ceil(n / 2);
@@ -1429,7 +1484,7 @@
       wmTimes: 4,
       wmTeachPerTime: 1,
       wmCamPerTime: 1,
-      wdPeople: ["참여자 1", "참여자 2", "참여자 3", "참여자 4", "참여자 5"],
+      wdStudents: 4,
       wdTimes: 4,
       wdTeachPerTime: 1,
       wdCamPerTime: 1,
@@ -1574,45 +1629,15 @@
       }
     }
 
-    /* ─────────── 📅 평일수업 전용 명단·설정 ─────────── */
-    function wdNames() {
-      return state.wdPeople.map((n, i) => (n && n.trim()) || `참여자 ${i + 1}`);
-    }
-
-    function renderWdPeople() {
-      const grid = document.getElementById("wdPeopleGrid");
-      grid.innerHTML = "";
-      state.wdPeople.forEach((name, idx) => {
-        const div = document.createElement("div");
-        div.className = "person-item";
-        const input = document.createElement("input");
-        input.type = "text";
-        input.value = name;
-        input.placeholder = `참여자 ${idx + 1}`;
-        input.oninput = (e) => {
-          state.wdPeople[idx] = e.target.value;
-          saveState();
-        };
-
-        const btn = document.createElement("button");
-        btn.className = "remove-btn";
-        btn.textContent = "✕";
-        btn.title = "삭제";
-        btn.onclick = () => removeWdPerson(idx);
-
-        div.appendChild(input);
-        if (state.wdPeople.length > 2) div.appendChild(btn);
-        grid.appendChild(div);
-      });
-      document.getElementById("wdPeopleCount").textContent = state.wdPeople.length;
+    /* ─────────── 📅 평일수업 전용 설정 (진행자는 위 2~4명 명단 공유) ─────────── */
+    function wdIsHalf() {
+      return state.wdStudents >= 5;
     }
 
     function normalizeWd() {
-      if (!Array.isArray(state.wdPeople) || state.wdPeople.length < 2) {
-        state.wdPeople = ["참여자 1", "참여자 2", "참여자 3", "참여자 4", "참여자 5"];
-      }
-      if (state.wdPeople.length > 10) state.wdPeople = state.wdPeople.slice(0, 10);
-      const n = state.wdPeople.length;
+      const n = state.people.length;
+      if (!Number.isInteger(state.wdStudents)) state.wdStudents = 4;
+      state.wdStudents = Math.min(20, Math.max(1, state.wdStudents));
       if (!Number.isInteger(state.wdTimes)) state.wdTimes = 4;
       if (!Number.isInteger(state.wdTeachPerTime)) state.wdTeachPerTime = 1;
       if (!Number.isInteger(state.wdCamPerTime)) state.wdCamPerTime = 1;
@@ -1625,10 +1650,17 @@
       }
     }
 
-    // 인원에 따라 역할·안내가 자동으로 바뀜 ( 4명 이하 = 수업·카메라 / 5명 이상 = 숲·요리 반반 )
+    // 수업 받는 인원에 따라 역할·안내가 자동으로 바뀌옴
+    // ( 4명 이하 = 수업·카메라 / 5명 이상 = 숲·요리 반반 )
     function renderWdSettings() {
-      const n = state.wdPeople.length;
-      const half = n >= 5;
+      const n = state.people.length;
+      const half = wdIsHalf();
+      document.getElementById("wdTeacherCount").textContent = n;
+      document.getElementById("wdStudentVal").textContent = state.wdStudents;
+      document.getElementById("wdStudentsNum").textContent = state.wdStudents;
+      document.getElementById("wdStudentBadge").textContent = half ? "5명 이상" : "4명 이하";
+      document.getElementById("wdSegSmall").classList.toggle("active", !half);
+      document.getElementById("wdSegBig").classList.toggle("active", half);
       document.getElementById("wdTimesVal").textContent = state.wdTimes;
       document.getElementById("wdTeachVal").textContent = state.wdTeachPerTime;
       document.getElementById("wdCamVal").textContent = state.wdCamPerTime;
@@ -1646,41 +1678,16 @@
         : "✅ 한 수업에 수업·카메라 중복 없음 (자동 보장)";
     }
 
-    function addWdPerson() {
-      if (state.wdPeople.length >= 10) {
-        showToast("평일수업은 최대 10명까지 넣을 수 있어요.");
+    function setWdStudentBand(band) {
+      const next = band === "big" ? Math.max(5, state.wdStudents) : Math.min(4, state.wdStudents);
+      if (next === state.wdStudents) {
+        renderWdSettings();
         return;
       }
-      state.wdPeople.push(`참여자 ${state.wdPeople.length + 1}`);
+      state.wdStudents = next;
       normalizeWd();
       clearResults("wd");
       saveState();
-      renderWdPeople();
-      renderWdSettings();
-    }
-
-    function removeWdPerson(idx) {
-      if (state.wdPeople.length <= 2) {
-        showToast("최소 2명은 필요해요.");
-        return;
-      }
-      state.wdPeople.splice(idx, 1);
-      normalizeWd();
-      clearResults("wd");
-      saveState();
-      renderWdPeople();
-      renderWdSettings();
-    }
-
-    function setWdPreset(count) {
-      while (state.wdPeople.length < count) {
-        state.wdPeople.push(`참여자 ${state.wdPeople.length + 1}`);
-      }
-      if (state.wdPeople.length > count) state.wdPeople = state.wdPeople.slice(0, count);
-      normalizeWd();
-      clearResults("wd");
-      saveState();
-      renderWdPeople();
       renderWdSettings();
     }
 
@@ -1692,10 +1699,12 @@
       state.people.push(`참여자 ${state.people.length + 1}`);
       normalizeRoles2();
       normalizeWm();
+      normalizeWd();
       clearResults();
       saveState();
       renderPeople();
       renderSettings();
+      renderWdSettings();
     }
 
     function removePerson(idx) {
@@ -1706,10 +1715,12 @@
       state.people.splice(idx, 1);
       normalizeRoles2();
       normalizeWm();
+      normalizeWd();
       clearResults();
       saveState();
       renderPeople();
       renderSettings();
+      renderWdSettings();
     }
 
     function setPreset(count) {
@@ -1721,10 +1732,12 @@
       }
       normalizeRoles2();
       normalizeWm();
+      normalizeWd();
       clearResults();
       saveState();
       renderPeople();
       renderSettings();
+      renderWdSettings();
     }
 
     function changeSetting(key, delta) {
@@ -1743,8 +1756,19 @@
         return;
       }
 
+      if (key === "wdStudents") {
+        const before = state.wdStudents;
+        state.wdStudents = Math.min(20, Math.max(1, state.wdStudents + delta));
+        if (state.wdStudents !== before) {
+          clearResults("wd");
+          saveState();
+        }
+        renderWdSettings();
+        return;
+      }
+
       if (key === "wdTimes" || key === "wdTeachPerTime" || key === "wdCamPerTime") {
-        const n = state.wdPeople.length;
+        const n = state.people.length;
         let max = 12;
         if (key === "wdTeachPerTime") max = Math.max(1, n - state.wdCamPerTime);
         if (key === "wdCamPerTime") max = Math.max(1, n - state.wdTeachPerTime);
@@ -1803,7 +1827,7 @@
       const notes = {
         1: "한 타임에 <b>전체 수업</b>과 <b>카메라</b>를 공평하게 나눠요",
         2: "한 타임에 <b>숲</b>과 <b>요리</b>를 반반씩 나누고, 아래에서는 <b>위드맘 수업·카메라</b>를 따로 뽑아요",
-        3: "참여자 <b>4명 이하</b>는 <b>수업·카메라</b>, <b>5명 이상</b>은 <b>숲·요리 반반</b>으로 공평하게 나눠요"
+        3: "<b>수업 받는 인원 4명 이하</b>는 진행자에게 <b>수업·카메라</b>, <b>5명 이상</b>은 <b>숲·요리 반반</b>으로 공평하게 나눠요"
       };
       document.getElementById("modeNote").innerHTML = notes[mode] || notes[1];
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2183,13 +2207,15 @@
       }
     }
 
-    /* ─────────── 📅 평일수업 뽑기 (인원에 따라 역할 자동 전환) ─────────── */
+    /* ─────────── 📅 평일수업 뽑기 (수업 받는 인원에 따라 역할 자동 전환) ─────────── */
     function generateWdSchedule() {
-      const names = wdNames();
+      const names = resolvedNames();
       const n = names.length;
       const times = state.wdTimes;
+      const students = state.wdStudents;
+      const half = students >= 5;
 
-      if (n >= 5) {
+      if (half) {
         const plan = pickBestHalfHalfPlan(n, times, 30);
         if (!plan) {
           showToast("배정을 만들지 못했어요. 수업 수를 조정해 주세요.");
@@ -2207,13 +2233,14 @@
           aCount: forestCount,
           bCount: cookCount,
           names: names,
-          times: times
+          times: times,
+          students: students
         };
       } else {
         const kt = state.wdTeachPerTime;
         const kc = state.wdCamPerTime;
         if (kt + kc > n) {
-          showToast(`한 수업에 수업 ${kt}명 + 카메라 ${kc}명이 필요한데 참여자가 ${n}명이에요.`);
+          showToast(`한 수업에 수업 ${kt}명 + 카메라 ${kc}명이 필요한데 진행자가 ${n}명이에요.`);
           return;
         }
         const plan = pickBestWmRolePlan(n, times, kt, kc, 40);
@@ -2233,19 +2260,26 @@
           aCount: teachCount,
           bCount: camCount,
           names: names,
-          times: times
+          times: times,
+          students: students
         };
       }
       renderWdResults(lastScheduleWd);
     }
 
-    function renderWdResults({ kind, plan, aCount, bCount, names }) {
+    function renderWdResults({ kind, plan, aCount, bCount, names, students }) {
       document.getElementById("resultSectionWd").style.display = "block";
       document.getElementById("statsSectionWd").style.display = "block";
 
       const half = kind === "half";
       document.getElementById("wdThA").textContent = half ? "숲" : "수업";
       document.getElementById("wdThB").textContent = half ? "요리" : "카메라";
+      const caption = document.getElementById("wdResultCaption");
+      if (caption) {
+        caption.textContent = half
+          ? `수업 받는 인원 ${students}명 · 카메라 없음`
+          : `수업 받는 인원 ${students}명`;
+      }
 
       const resultsList = document.getElementById("resultsListWd");
       const statsBody = document.getElementById("statsBodyWd");
@@ -2307,7 +2341,9 @@
       if (!lastScheduleWd || !lastScheduleWd.plan) return;
       const half = lastScheduleWd.kind === "half";
       const names = lastScheduleWd.names;
-      const lines = [half ? "[평일수업 배정 결과 · 숲 · 요리 반반]" : "[평일수업 배정 결과 · 수업 · 카메라]"];
+      const head = half ? "[평일수업 배정 결과 · 숲 · 요리 반반]" : "[평일수업 배정 결과 · 수업 · 카메라]";
+      const lines = [head];
+      lines.push(`(진행자 ${names.length}명 / 수업 받는 인원 ${lastScheduleWd.students}명)`);
       lastScheduleWd.plan.forEach((item) => {
         const a = (half ? item.forestIdx : item.teachIdx).map((i) => names[i]).join(", ");
         const b = (half ? item.cookIdx : item.camIdx).map((i) => names[i]).join(", ");
@@ -2346,7 +2382,6 @@
     normalizeRoles2();
     renderPeople();
     renderSettings();
-    renderWdPeople();
     renderWdSettings();
     setMode(state.mode);
   </script>
