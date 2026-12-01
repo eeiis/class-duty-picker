@@ -1185,6 +1185,17 @@
     const STORAGE_KEY = "class_duty_picker_v2";
     const LEGACY_KEY = "class_duty_picker_v1";
 
+    /* ── 타임 표기 ──
+       수업 시간표: 1~5타임은 실제 시간, 6타임부터는 "6타임"
+       위드맘은 방과 후 마지막 시간(16:30)으로, 여러 타임이면 회차로 구분 */
+    const CLASS_TIMES = ["10:00", "11:30", "13:30", "15:00", "16:30"];
+    function classTimeLabel(slot) {
+      return slot >= 1 && slot <= CLASS_TIMES.length ? CLASS_TIMES[slot - 1] : `${slot}타임`;
+    }
+    function wmTimeLabel(slot, times) {
+      return times <= 1 ? "16:30 (위드맘)" : `16:30 (위드맘) · ${slot}회차`;
+    }
+
     let state = {
       mode: 1,
       people: ["참여자 1", "참여자 2", "참여자 3", "참여자 4"],
@@ -1552,7 +1563,7 @@
         card.style.animationDelay = `${idx * 45}ms`;
         card.innerHTML = `
           <div class="time-header">
-            <span class="time-name">${item.time}타임</span>
+            <span class="time-name">${classTimeLabel(item.time)}</span>
           </div>
           <div class="roles-row">
             <div class="role-box teach">
@@ -1589,7 +1600,7 @@
       if (!lastSchedule || !lastSchedule.schedule) return;
       const lines = ["[전체 수업 · 카메라 배정 결과]"];
       lastSchedule.schedule.forEach((item) => {
-        lines.push(`${item.time}타임 | 수업: ${item.teach.join(", ")} / 카메라: ${item.cam.join(", ")}`);
+        lines.push(`${classTimeLabel(item.time)} | 수업: ${item.teach.join(", ")} / 카메라: ${item.cam.join(", ")}`);
       });
       const text = lines.join("\n");
       navigator.clipboard.writeText(text).then(
@@ -1651,7 +1662,7 @@
 
         card.innerHTML = `
           <div class="time-header">
-            <span class="time-name">${item.time}타임</span>
+            <span class="time-name">${classTimeLabel(item.time)}</span>
           </div>
           <div class="roles-row">
             <div class="role-box forest">
@@ -1693,7 +1704,7 @@
       lastSchedule2.plan.forEach((item) => {
         const forest = item.forestIdx.map((i) => names[i]).join(", ");
         const cook = item.cookIdx.map((i) => names[i]).join(", ");
-        lines.push(`${item.time}타임 | 숲: ${forest} / 요리: ${cook}`);
+        lines.push(`${classTimeLabel(item.time)} | 숲: ${forest} / 요리: ${cook}`);
       });
       const text = lines.join("\n");
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1760,7 +1771,7 @@
 
         card.innerHTML = `
           <div class="time-header">
-            <span class="time-name">${item.time}타임</span>
+            <span class="time-name">${wmTimeLabel(item.time, plan.length)}</span>
           </div>
           <div class="roles-row">
             <div class="role-box teach">
@@ -1804,7 +1815,7 @@
       lastScheduleWm.plan.forEach((item) => {
         const teach = item.teachIdx.map((i) => names[i]).join(", ");
         const cam = item.camIdx.map((i) => names[i]).join(", ");
-        lines.push(`${item.time}타임 | 수업: ${teach} / 카메라: ${cam}`);
+        lines.push(`${wmTimeLabel(item.time, lastScheduleWm.plan.length)} | 수업: ${teach} / 카메라: ${cam}`);
       });
       const text = lines.join("\n");
       if (navigator.clipboard && navigator.clipboard.writeText) {
