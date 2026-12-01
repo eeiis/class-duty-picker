@@ -707,9 +707,16 @@
         const rest = everyone.filter((p) => forest.indexOf(p) === -1);
         const cookSets = choose(rest, cookPerTime);
         for (let b = 0; b < cookSets.length; b++) {
-          patterns.push({ forest: forest, cook: cookSets[b] });
+          patterns.push({
+            forest: forest,
+            cook: cookSets[b],
+            fKey: forest.slice().sort((x, y) => x - y).join("-"),
+            cKey: cookSets[b].slice().sort((x, y) => x - y).join("-")
+          });
         }
       }
+      const fUse = {};
+      const cUse = {};
 
       // 편차 ≤ 1 목표 구간 (합이 고정이면 "모든 값이 floor/ceil 안" ⟺ 편차 ≤ 1)
       const band = (sum) => {
@@ -760,7 +767,7 @@
         const left = times - sequence.length - 1;
         const prev = sequence.length ? sequence[sequence.length - 1] : null;
 
-        // 후보 패턴 정렬: ① 연속 같은 역할이 적은 순 ② 이미 많이 배정된 사람이 적은 순
+        // 후보 패턴 정렬: ① 아직 안 나온 조합 우선(조가 매번 바뀌게) ② 연속 같은 역할이 적은 순 ③ 이미 배정이 많은 사람이 적은 순
         const scored = [];
         for (let k = 0; k < patterns.length; k++) {
           const pat = patterns[k];
@@ -774,19 +781,24 @@
             load += cCount[pat.cook[i]] * 2;
             if (prev && prev.cook.indexOf(pat.cook[i]) !== -1) repeat += 1;
           }
-          scored.push({ pat: pat, repeat: repeat, load: load, tie: Math.random() });
+          const freshness = (fUse[pat.fKey] || 0) + (cUse[pat.cKey] || 0);
+          scored.push({ pat: pat, repeat: repeat, freshness: freshness, load: load, tie: Math.random() });
         }
-        scored.sort((x, y) => (x.repeat - y.repeat) || (x.load - y.load) || (x.tie - y.tie));
+        scored.sort((x, y) => (x.freshness - y.freshness) || (x.repeat - y.repeat) || (x.load - y.load) || (x.tie - y.tie));
 
         for (let k = 0; k < scored.length; k++) {
           const pat = scored[k].pat;
           for (let i = 0; i < pat.forest.length; i++) fCount[pat.forest[i]]++;
           for (let i = 0; i < pat.cook.length; i++) cCount[pat.cook[i]]++;
+          fUse[pat.fKey] = (fUse[pat.fKey] || 0) + 1;
+          cUse[pat.cKey] = (cUse[pat.cKey] || 0) + 1;
           sequence.push(pat);
 
           if (withinMax() && canReachMin(left) && dfs()) return true;
 
           sequence.pop();
+          fUse[pat.fKey]--;
+          cUse[pat.cKey]--;
           for (let i = 0; i < pat.forest.length; i++) fCount[pat.forest[i]]--;
           for (let i = 0; i < pat.cook.length; i++) cCount[pat.cook[i]]--;
         }
