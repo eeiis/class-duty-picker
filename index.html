@@ -924,6 +924,15 @@
       return { forest: Math.ceil(n / 2), cook: Math.floor(n / 2) };
     }
 
+    function clearResults() {
+      ["resultSection", "statsSection", "resultSection2", "statsSection2"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+      lastSchedule = null;
+      lastSchedule2 = null;
+    }
+
     function normalizeRoles2() {
       const n = state.people.length;
       if (!state.manualRoles2 || state.forestPerTime + state.cookPerTime > n) {
@@ -940,6 +949,7 @@
       }
       state.people.push(`참여자 ${state.people.length + 1}`);
       normalizeRoles2();
+      clearResults();
       saveState();
       renderPeople();
       renderSettings();
@@ -952,6 +962,7 @@
       }
       state.people.splice(idx, 1);
       normalizeRoles2();
+      clearResults();
       saveState();
       renderPeople();
       renderSettings();
@@ -965,6 +976,7 @@
         state.people = state.people.slice(0, count);
       }
       normalizeRoles2();
+      clearResults();
       saveState();
       renderPeople();
       renderSettings();
@@ -983,12 +995,14 @@
         const max = Math.max(1, n - other);
         state[key] = Math.min(max, Math.max(1, state[key] + delta));
         state.manualRoles2 = true;
+        clearResults();
         saveState();
         renderSettings();
         return;
       }
       const [min, max] = limits[key];
       state[key] = Math.min(max, Math.max(min, state[key] + delta));
+      clearResults();
       saveState();
       renderSettings();
     }
