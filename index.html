@@ -21,6 +21,8 @@
       --forest-bg: #ecfdf5;
       --cook: #c2410c;
       --cook-bg: #fff7ed;
+      --assist: #4338ca;
+      --assist-bg: #eef2ff;
       --danger: #e11d48;
       --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
       --radius: 16px;
@@ -534,6 +536,78 @@
       color: var(--cook);
     }
 
+    .role-box.assist {
+      background: var(--assist-bg);
+    }
+
+    .role-box.assist .role-title {
+      color: var(--assist);
+    }
+
+    .roles-row.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 600px) {
+      .roles-row.three {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── 단체수업(4번째 탭) 전용 ── */
+    .gc-card {
+      border: 1.5px solid #c7d2fe;
+      background: linear-gradient(180deg, #f8faff 0%, #ffffff 62%);
+    }
+
+    .gc-badge {
+      background: #e0e7ff;
+      color: #4338ca;
+    }
+
+    .btn-gc {
+      background: #4f46e5;
+      color: #fff;
+      width: 100%;
+      padding: 14px;
+      font-size: 1.02rem;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.26);
+    }
+
+    .btn-gc:hover {
+      background: #4338ca;
+    }
+
+    .assist-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+      margin-top: 12px;
+    }
+
+    .assist-row .assist-box {
+      flex: 1 1 220px;
+    }
+
+    .assist-row .btn-assist {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    .assist-sub {
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 540px) {
+      .mode-tab {
+        flex: 1 1 44%;
+      }
+    }
+
     .role-names {
       font-size: 1rem;
       font-weight: 700;
@@ -609,6 +683,52 @@
       font-size: 0.92rem;
     }
 
+
+    /* ── 📚 저장된 기록 ── */
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fbfcfd;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .history-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .history-date {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .history-body {
+      font-size: 0.82rem;
+      color: #333d4b;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
     /* ── 제작자 표기 (모든 탭 공통 하단) ── */
     .credit-footer {
       margin-top: 26px;
@@ -638,6 +758,9 @@
       <button id="tabMode3" class="mode-tab" role="tab" onclick="setMode(3)">
         📅 평일수업
       </button>
+      <button id="tabMode4" class="mode-tab" role="tab" onclick="setMode(4)">
+        🏫 단체수업
+      </button>
     </div>
     <p class="mode-note" id="modeNote">
       한 타임에 <b>전체 수업</b>과 <b>카메라</b>를 공평하게 나눠요
@@ -646,7 +769,7 @@
     <section class="card">
       <div class="section-title">
         <span>👥 참여자 (<span id="peopleCount">4</span>명)</span>
-        <span class="badge">2~4명</span>
+        <span class="badge">2명 이상</span>
       </div>
       <div id="peopleGrid" class="people-grid"></div>
       <div class="row-actions">
@@ -714,6 +837,7 @@
           <div class="row-actions">
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="generateSchedule()">🔄 다시 뽑기</button>
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="copyResult()">📋 결과 복사</button>
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="saveResult('mode1')">💾 결과 저장</button>
           </div>
         </div>
         <div id="resultsList" class="results-list"></div>
@@ -794,6 +918,7 @@
           <div class="row-actions">
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="generateForestSchedule()">🔄 다시 뽑기</button>
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="copyResult2()">📋 결과 복사</button>
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="saveResult('forest')">💾 결과 저장</button>
           </div>
         </div>
         <div id="resultsList2" class="results-list"></div>
@@ -873,6 +998,7 @@
           <div class="row-actions">
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="generateWmSchedule()">🔄 다시 뽑기</button>
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="copyResultWm()">📋 결과 복사</button>
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="saveResult('wm')">💾 결과 저장</button>
           </div>
         </div>
         <div id="resultsListWm" class="results-list"></div>
@@ -902,10 +1028,10 @@
       <section class="card wd-card">
         <div class="section-title">
           <span>👩‍🏫 진행자 (선생님) <span id="wdTeacherCount">4</span>명</span>
-          <span class="badge wd-badge">2~4명</span>
+          <span class="badge wd-badge">2명 이상</span>
         </div>
         <p class="wm-hint" style="margin-bottom: 0;">
-          위 <b>참여자 명단</b>을 진행자로 그대로 써요. (다른 탭과 같은 2~4명 명단이에요)
+          위 <b>참여자 명단</b>을 진행자로 그대로 써요. (다른 탭과 같은 참여자 명단이에요)
         </p>
       </section>
 
@@ -990,6 +1116,7 @@
           <div class="row-actions">
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="generateWdSchedule()">🔄 다시 뽑기</button>
             <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="copyResultWd()">📋 결과 복사</button>
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="saveResult('wd')">💾 결과 저장</button>
           </div>
         </div>
         <p id="wdResultCaption" class="wm-hint" style="margin-bottom: 10px;"></p>
@@ -1014,6 +1141,118 @@
         </table>
       </section>
     </div>
+
+    <!-- ───────── 모드 4: 단체수업 (숲 · 요리 + 필요할 때만 보조) ───────── -->
+    <div id="panel4" style="display: none;">
+      <section class="card gc-card">
+        <div class="section-title">
+          <span>⏰ 타임 &amp; 인원 설정</span>
+          <span class="badge gc-badge">숲 · 요리 · 보조</span>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-box">
+            <span class="setting-label">총 타임 수</span>
+            <div class="stepper">
+              <button onclick="changeSetting('groupTimes', -1)">−</button>
+              <span id="groupTimesVal">4</span>
+              <button onclick="changeSetting('groupTimes', 1)">+</button>
+            </div>
+          </div>
+          <div class="setting-box">
+            <span class="setting-label">타임당 숲</span>
+            <div class="stepper">
+              <button onclick="changeSetting('groupForestPerTime', -1)">−</button>
+              <span id="groupForestVal">1</span>
+              <button onclick="changeSetting('groupForestPerTime', 1)">+</button>
+            </div>
+          </div>
+          <div class="setting-box">
+            <span class="setting-label">타임당 요리</span>
+            <div class="stepper">
+              <button onclick="changeSetting('groupCookPerTime', -1)">−</button>
+              <span id="groupCookVal">1</span>
+              <button onclick="changeSetting('groupCookPerTime', 1)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="assist-row">
+          <div class="setting-box assist-box">
+            <span class="setting-label">🙋 타임당 보조 <span class="assist-sub" id="groupAssistState">(필요할 때만)</span></span>
+            <div class="stepper">
+              <button onclick="changeSetting('groupAssistPerTime', -1)">−</button>
+              <span id="groupAssistVal">0</span>
+              <button onclick="changeSetting('groupAssistPerTime', 1)">+</button>
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-assist" onclick="addAssist()">+ 보조 추가</button>
+        </div>
+        <p class="wm-hint" id="groupAssistHint" style="margin: 10px 0 0;">
+          보조가 필요 없으면 0으로 두세요. <b>숲</b>과 <b>요리</b>만 공평하게 나눠요.
+        </p>
+
+        <div class="toggle-row">
+          <label>
+            <input type="checkbox" id="groupAvoidSameTime" checked onchange="saveToggles()" />
+            한 타임 내 역할 중복 금지
+          </label>
+          <label>
+            <input type="checkbox" id="groupAvoidConsecutive" checked onchange="saveToggles()" />
+            연속 타임 같은 역할 최대한 피하기
+          </label>
+        </div>
+      </section>
+
+      <div style="margin-bottom: 16px;">
+        <button class="btn btn-gc" onclick="generateGroupSchedule()">
+          ✨ 공정하게 뽑기
+        </button>
+      </div>
+
+      <section id="resultSectionGroup" class="card gc-card" style="display: none;">
+        <div class="section-title">
+          <span>📋 배정 결과</span>
+          <div class="row-actions">
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="generateGroupSchedule()">🔄 다시 뽑기</button>
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="copyResultGroup()">📋 결과 복사</button>
+            <button class="btn btn-secondary" style="padding: 7px 11px; font-size: 0.82rem;" onclick="saveResult('group')">💾 결과 저장</button>
+          </div>
+        </div>
+        <p id="groupResultCaption" class="wm-hint" style="margin-bottom: 10px;"></p>
+        <div id="resultsListGroup" class="results-list"></div>
+      </section>
+
+      <section id="statsSectionGroup" class="card gc-card" style="display: none;">
+        <div class="section-title">
+          <span>⚖️ 공정성 요약</span>
+          <span id="fairBadgeGroup" class="fair-pill">균등 배정 완료 (편차 ≤ 1)</span>
+        </div>
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>이름</th>
+              <th>숲</th>
+              <th>요리</th>
+              <th>보조</th>
+              <th>총 담당</th>
+            </tr>
+          </thead>
+          <tbody id="statsBodyGroup"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- ───────── 📚 저장된 뽑기 기록 (모든 탭 공통, localStorage에 보관) ───────── -->
+    <section class="card history-card" id="historySection">
+      <div class="section-title">
+        <span>📚 저장된 기록 <span class="badge" id="historyCount">0</span></span>
+        <button class="btn btn-secondary" id="historyClearBtn" style="display: none; padding: 6px 10px; font-size: 0.78rem;" onclick="clearHistory()">전체 삭제</button>
+      </div>
+      <p class="wm-hint" style="margin-bottom: 10px;">
+        뽑은 결과에서 <b>💾 결과 저장</b>을 누르면 여기에 날짜·탭과 함께 쌓여요. 이 기기 브라우저에 보관되고, 최근 50개까지 남아요.
+      </p>
+      <div id="historyList" class="history-list"></div>
+    </section>
 
     <footer class="credit-footer">
       @예서
@@ -1112,7 +1351,8 @@
           }
           return true;
         }
-        if (++nodes > NODE_LIMIT) return false;
+        nodes++;
+        if (nodes > NODE_LIMIT) return false;
 
         const left = times - sequence.length - 1;
         const prev = sequence.length ? sequence[sequence.length - 1] : null;
@@ -1255,7 +1495,8 @@
           }
           return true;
         }
-        if (++nodes > NODE_LIMIT) return false;
+        nodes++;
+        if (nodes > NODE_LIMIT) return false;
 
         const prev = seq.length ? seq[seq.length - 1] : null;
         const left = times - seq.length - 1;
@@ -1371,7 +1612,7 @@
 
     /* ============================================================
        📅 평일수업 배정 (수업 받는 인원에 따라 역할이 자동으로 바뀜)
-       - 진행자(선생님)는 다른 탭과 같은 2~4명 명단
+       - 진행자(선생님)는 다른 탭과 같은 참여자 명단(2명 이상)
        - 수업 받는 인원 4명 이하: 🎓 수업 / 📷 카메라 (설정한 인원, 남는 사람은 쉼)
        - 수업 받는 인원 5명 이상: 🌲 숲 / 🍳 요리 반반 (카메라 없음, 매 수업 전원 배정)
        - 어느 쪽이든 개인별 역할 횟수·총 담당 횟수 편차 ≤ 1 보장
@@ -1380,7 +1621,7 @@
     // 반반: 매 수업마다 "아직 적게 맡은 사람"부터 채워 편차 ≤ 1을 보장하고,
     // 홀수 인원은 숲/요리가 큰 반을 번갈아 가져가 횟수가 고르게 돈다.
     function buildHalfHalfPlan(n, times) {
-      if (!Number.isInteger(n) || n < 2 || n > 10) return null;
+      if (!Number.isInteger(n) || n < 2 || n > 20) return null;
       if (!Number.isInteger(times) || times < 1 || times > 12) return null;
 
       const big = Math.ceil(n / 2);
@@ -1446,8 +1687,308 @@
     }
     // === WD-PLAN-END ===
 
+    /* ============================================================
+       🏫 단체수업 배정 (숲 · 요리 + 필요할 때만 보조)
+       - 한 타임에 숲 f명 / 요리 c명 / 보조 a명 (보조는 기본 0 = 없음)
+       - "한 타임 내 역할 중복 금지"를 켜면 필요한 인원 ≤ 참여자 수
+       - 개인별 숲·요리·보조 횟수와 총 담당 횟수 모두 편차 ≤ 1 보장
+         (floor/ceil 목표 구간을 벗어나는 해는 채택하지 않음)
+       - 연속 타임 같은 역할 최소화 + 같은 조 편성 반복 최소화 + 동률 랜덤
+       ============================================================ */
+    // === GROUP-PLAN-BEGIN ===
+    function buildGroupRolePlan(n, times, forestPerTime, cookPerTime, assistPerTime, noDup, slack, avoidRepeat, deadline) {
+      if (!Number.isInteger(n) || n < 2) return null;
+      if (!Number.isInteger(times) || times < 1 || times > 12) return null;
+      const f = Math.max(0, Math.floor(forestPerTime || 0));
+      const c = Math.max(0, Math.floor(cookPerTime || 0));
+      const a = Math.max(0, Math.floor(assistPerTime || 0));
+      const slots = f + c + a;
+      if (slots < 1) return null;
+      if (f > n || c > n || a > n) return null;
+      if (noDup && slots > n) return null;
+
+      const band = (T) => ({ lo: Math.floor(T / n), hi: Math.ceil(T / n) });
+      const fb = band(times * f);
+      const cb = band(times * c);
+      const ab = band(times * a);
+      const ob = band(times * slots);
+
+      const fC = new Array(n).fill(0);
+      const cC = new Array(n).fill(0);
+      const aC = new Array(n).fill(0);
+      const oC = new Array(n).fill(0);
+      const useKey = {};
+      const seq = [];
+      let nodes = 0;
+      const NODE_LIMIT = 40000;
+      const extra = Math.max(0, slack === undefined ? 3 : slack);
+      const preferDiff = avoidRepeat !== false;
+      const CAND_LIMIT = 1500;
+
+      // 조합 개수(후보 폭발 방지용)
+      const combCount = (len, k) => {
+        if (k <= 0) return 1;
+        if (k > len) return 0;
+        let r = 1;
+        for (let i = 1; i <= k; i++) r = (r * (len - k + i)) / i;
+        return r;
+      };
+
+      const combos = (pool, k) => {
+        if (k <= 0) return [[]];
+        if (pool.length < k) return [];
+        const out = [];
+        const cur = [];
+        const go = (start) => {
+          if (cur.length === k) {
+            out.push(cur.slice());
+            return;
+          }
+          for (let i = start; i <= pool.length - (k - cur.length); i++) {
+            cur.push(pool[i]);
+            go(i + 1);
+            cur.pop();
+          }
+        };
+        go(0);
+        return out;
+      };
+
+      // 해당 역할을 적게 맡은 순 → 총 담당이 적은 순 → 직전 타임과 다른 역할 순 → 랜덤
+      const rank = (counts, prevSet) => {
+        const items = [];
+        for (let i = 0; i < n; i++) items.push({ i: i, r: Math.random() });
+        items.sort((x, y) =>
+          counts[x.i] - counts[y.i] ||
+          oC[x.i] - oC[y.i] ||
+          (preferDiff ? ((prevSet && prevSet[x.i]) ? 1 : 0) - ((prevSet && prevSet[y.i]) ? 1 : 0) : 0) ||
+          x.r - y.r
+        );
+        return items.map((it) => it.i);
+      };
+
+      const candidates = (prev, deadline) => {
+        const prevF = prev ? prev.fMark : null;
+        const prevC = prev ? prev.cMark : null;
+        const prevA = prev ? prev.aMark : null;
+        const out = [];
+        let scan = 0;
+
+        // 후보 수가 너무 많아지지 않도록 역할별 후보 폭을 줄인다
+        let lenF = Math.min(n, f + (f > 0 ? extra : 0));
+        let lenC = Math.min(n, c + (c > 0 ? extra : 0));
+        let lenA = Math.min(n, a + (a > 0 ? extra : 0));
+        const est = () => combCount(lenF, f) * combCount(lenC, c) * combCount(lenA, a);
+        for (let guard = 0; guard < 60 && est() > CAND_LIMIT; guard++) {
+          if (lenF >= lenC && lenF >= lenA && lenF > f) lenF--;
+          else if (lenC >= lenA && lenC > c) lenC--;
+          else if (lenA > a) lenA--;
+          else break;
+        }
+
+        const fPool = rank(fC, prevF).slice(0, lenF);
+        const fSets = combos(fPool, f);
+
+        for (let x = 0; x < fSets.length; x++) {
+          const fS = fSets[x];
+          const fMark = {};
+          for (let j = 0; j < fS.length; j++) fMark[fS[j]] = 1;
+
+          let cPool = rank(cC, prevC);
+          if (noDup) cPool = cPool.filter((i) => !fMark[i]);
+          cPool = cPool.slice(0, Math.min(cPool.length, lenC));
+          const cSets = combos(cPool, c);
+
+          for (let y = 0; y < cSets.length; y++) {
+            const cS = cSets[y];
+            const cMark = {};
+            for (let j = 0; j < cS.length; j++) cMark[cS[j]] = 1;
+
+            let aPool = rank(aC, prevA);
+            if (noDup) aPool = aPool.filter((i) => !fMark[i] && !cMark[i]);
+            aPool = aPool.slice(0, Math.min(aPool.length, lenA));
+            const aSets = combos(aPool, a);
+
+            for (let z = 0; z < aSets.length; z++) {
+              if ((++scan & 511) === 0 && deadline && Date.now() > deadline) return out;
+              const aS = aSets[z];
+              const aMark = {};
+              for (let j = 0; j < aS.length; j++) aMark[aS[j]] = 1;
+
+              // 이번 타임에 각 사람이 받는 역할 수
+              const inc = {};
+              for (let j = 0; j < fS.length; j++) inc[fS[j]] = (inc[fS[j]] || 0) + 1;
+              for (let j = 0; j < cS.length; j++) inc[cS[j]] = (inc[cS[j]] || 0) + 1;
+              for (let j = 0; j < aS.length; j++) inc[aS[j]] = (inc[aS[j]] || 0) + 1;
+
+              let bad = false;
+              let load = 0;
+              let repeat = 0;
+              for (const key in inc) {
+                const i = Number(key);
+                if (oC[i] + inc[i] > ob.hi) { bad = true; break; }
+                if (fMark[i] && fC[i] + 1 > fb.hi) { bad = true; break; }
+                if (cMark[i] && cC[i] + 1 > cb.hi) { bad = true; break; }
+                if (aMark[i] && aC[i] + 1 > ab.hi) { bad = true; break; }
+                load += (fC[i] + cC[i] + aC[i]) * 2 + oC[i];
+                if (prev) {
+                  if (fMark[i] && prevF[i]) repeat++;
+                  if (cMark[i] && prevC[i]) repeat++;
+                  if (aMark[i] && prevA[i]) repeat++;
+                }
+              }
+              if (bad) continue;
+
+              out.push({
+                f: fS,
+                c: cS,
+                a: aS,
+                fMark: fMark,
+                cMark: cMark,
+                aMark: aMark,
+                repeat: repeat,
+                fresh: 0,
+                load: load,
+                tie: Math.random()
+              });
+            }
+          }
+        }
+
+        for (let k = 0; k < out.length; k++) {
+          const p = out[k];
+          p.key = p.f.join("-") + "|" + p.c.join("-") + "|" + p.a.join("-");
+          p.fresh = useKey[p.key] || 0;
+        }
+        out.sort((x, y) =>
+          (preferDiff ? x.repeat - y.repeat : 0) ||
+          x.fresh - y.fresh ||
+          x.load - y.load ||
+          x.tie - y.tie
+        );
+        return out;
+      };
+
+      const apply = (p) => {
+        for (let j = 0; j < p.f.length; j++) { fC[p.f[j]]++; oC[p.f[j]]++; }
+        for (let j = 0; j < p.c.length; j++) { cC[p.c[j]]++; oC[p.c[j]]++; }
+        for (let j = 0; j < p.a.length; j++) { aC[p.a[j]]++; oC[p.a[j]]++; }
+        useKey[p.key] = (useKey[p.key] || 0) + 1;
+        seq.push(p);
+      };
+
+      const undo = (p) => {
+        seq.pop();
+        useKey[p.key]--;
+        for (let j = 0; j < p.f.length; j++) { fC[p.f[j]]--; oC[p.f[j]]--; }
+        for (let j = 0; j < p.c.length; j++) { cC[p.c[j]]--; oC[p.c[j]]--; }
+        for (let j = 0; j < p.a.length; j++) { aC[p.a[j]]--; oC[p.a[j]]--; }
+      };
+
+      const canStillReachMin = (left) => {
+        let needF = 0, needC = 0, needA = 0, needO = 0;
+        for (let i = 0; i < n; i++) {
+          needF += Math.max(0, fb.lo - fC[i]);
+          needC += Math.max(0, cb.lo - cC[i]);
+          needA += Math.max(0, ab.lo - aC[i]);
+          needO += Math.max(0, ob.lo - oC[i]);
+        }
+        if (needF > left * f) return false;
+        if (needC > left * c) return false;
+        if (needA > left * a) return false;
+        if (needO > left * slots) return false;
+        return true;
+      };
+
+      const dfs = () => {
+        if (seq.length === times) {
+          for (let i = 0; i < n; i++) {
+            if (fC[i] < fb.lo || cC[i] < cb.lo || aC[i] < ab.lo || oC[i] < ob.lo) return false;
+          }
+          return true;
+        }
+        nodes++;
+        if ((nodes & 15) === 0 && deadline && Date.now() > deadline) return false;
+        if (nodes > NODE_LIMIT) return false;
+
+        const prev = seq.length ? seq[seq.length - 1] : null;
+        const left = times - seq.length - 1;
+        const cands = candidates(prev, deadline);
+        for (let k = 0; k < cands.length; k++) {
+          if ((k & 255) === 255 && deadline && Date.now() > deadline) return false;
+          apply(cands[k]);
+          if (canStillReachMin(left) && dfs()) return true;
+          undo(cands[k]);
+        }
+        return false;
+      };
+
+      if (!dfs()) return null;
+
+      const plan = [];
+      for (let t = 0; t < seq.length; t++) {
+        plan.push({
+          time: t + 1,
+          forestIdx: seq[t].f.slice(),
+          cookIdx: seq[t].c.slice(),
+          assistIdx: seq[t].a.slice()
+        });
+      }
+      return plan;
+    }
+
+    // 여러 번 돌려서 "연속 같은 역할"이 가장 적고 "조 편성"이 가장 다양한 해를 고름 (공정성은 항상 보장)
+    function pickBestGroupPlan(n, times, forestPerTime, cookPerTime, assistPerTime, noDup, trials, avoidRepeat) {
+      let best = null;
+      let bestScore = Infinity;
+      const preferDiff = avoidRepeat !== false;
+      const attempts = trials || 16;
+      const slacks = [3, 5, 8, n];
+      const startedAt = Date.now();
+      const softStop = startedAt + 1500;
+      const hardStop = startedAt + 3500;
+      for (let s = 0; s < slacks.length; s++) {
+        for (let t = 0; t < attempts; t++) {
+          if (Date.now() > hardStop) return best;
+          if (best && Date.now() > softStop) return best;
+          const plan = buildGroupRolePlan(n, times, forestPerTime, cookPerTime, assistPerTime, noDup, slacks[s], preferDiff, Date.now() + 450);
+          if (!plan) continue;
+          let repeat = 0;
+          const seen = {};
+          for (let i = 0; i < plan.length; i++) {
+            seen[plan[i].forestIdx.join("-") + "|" + plan[i].cookIdx.join("-") + "|" + plan[i].assistIdx.join("-")] = 1;
+            if (i > 0) {
+              for (let j = 0; j < plan[i].forestIdx.length; j++) {
+                if (plan[i - 1].forestIdx.indexOf(plan[i].forestIdx[j]) !== -1) repeat++;
+              }
+              for (let j = 0; j < plan[i].cookIdx.length; j++) {
+                if (plan[i - 1].cookIdx.indexOf(plan[i].cookIdx[j]) !== -1) repeat++;
+              }
+              for (let j = 0; j < plan[i].assistIdx.length; j++) {
+                if (plan[i - 1].assistIdx.indexOf(plan[i].assistIdx[j]) !== -1) repeat++;
+              }
+            }
+          }
+          const variety = Object.keys(seen).length;
+          const score = (preferDiff ? repeat * 10 : 0) - variety;
+          if (score < bestScore) {
+            bestScore = score;
+            best = plan;
+          }
+          // (연속 같은 역할 0 +) 매 타임 다른 조 편성이면 더 볼 필요 없음
+          if ((!preferDiff || repeat === 0) && variety === plan.length) return best;
+        }
+        if (best) return best;
+      }
+      return best;
+    }
+    // === GROUP-PLAN-END ===
+
     const STORAGE_KEY = "class_duty_picker_v2";
     const LEGACY_KEY = "class_duty_picker_v1";
+    const HISTORY_KEY = "class_duty_picker_history_v1";
+    const HISTORY_LIMIT = 50;
+    let history = [];
 
     /* ── 타임 표기 ──
        수업 시간표: 1~5타임은 실제 시간, 6타임부터는 "6타임"
@@ -1488,6 +2029,12 @@
       wdTimes: 4,
       wdTeachPerTime: 1,
       wdCamPerTime: 1,
+      groupTimes: 4,
+      groupForestPerTime: 1,
+      groupCookPerTime: 1,
+      groupAssistPerTime: 0,
+      groupAvoidSameTime: true,
+      groupAvoidConsecutive: true,
       manualRoles2: false
     };
 
@@ -1495,6 +2042,7 @@
     let lastSchedule2 = null;
     let lastScheduleWm = null;
     let lastScheduleWd = null;
+    let lastScheduleGroup = null;
 
     function loadState() {
       try {
@@ -1514,9 +2062,11 @@
           }
         }
       } catch (_) {}
-      if (state.mode !== 1 && state.mode !== 2 && state.mode !== 3) state.mode = 1;
+      if (state.mode !== 1 && state.mode !== 2 && state.mode !== 3 && state.mode !== 4) state.mode = 1;
+      normalizeMode1();
       normalizeWm();
       normalizeWd();
+      normalizeGroup();
     }
 
     function saveState() {
@@ -1572,12 +2122,15 @@
       document.getElementById("wmTimesVal").textContent = state.wmTimes;
       document.getElementById("wmTeachVal").textContent = state.wmTeachPerTime;
       document.getElementById("wmCamVal").textContent = state.wmCamPerTime;
+      renderGroupSettings();
     }
 
     function saveToggles() {
       state.avoidSameTime = document.getElementById("avoidSameTime").checked;
       state.avoidConsecutive = document.getElementById("avoidConsecutive").checked;
       state.avoidConsecutive2 = document.getElementById("avoidConsecutive2").checked;
+      state.groupAvoidSameTime = document.getElementById("groupAvoidSameTime").checked;
+      state.groupAvoidConsecutive = document.getElementById("groupAvoidConsecutive").checked;
       saveState();
     }
 
@@ -1590,7 +2143,8 @@
         mode1: ["resultSection", "statsSection"],
         forest: ["resultSection2", "statsSection2"],
         wm: ["resultSectionWm", "statsSectionWm"],
-        wd: ["resultSectionWd", "statsSectionWd"]
+        wd: ["resultSectionWd", "statsSectionWd"],
+        group: ["resultSectionGroup", "statsSectionGroup"]
       };
       const targets = scope ? [scope] : Object.keys(groups);
       targets.forEach((g) => {
@@ -1603,6 +2157,21 @@
       if (!scope || scope === "forest") lastSchedule2 = null;
       if (!scope || scope === "wm") lastScheduleWm = null;
       if (!scope || scope === "wd") lastScheduleWd = null;
+      if (!scope || scope === "group") lastScheduleGroup = null;
+    }
+
+    // 모드 1 설정이 참여자 수를 넘지 않도록 보정 (참여자 목록 변경 시 함께 동기화)
+    function normalizeMode1() {
+      const n = state.people.length;
+      if (!Number.isInteger(state.times)) state.times = 4;
+      if (!Number.isInteger(state.teachPerTime)) state.teachPerTime = 1;
+      if (!Number.isInteger(state.camPerTime)) state.camPerTime = 1;
+      state.times = Math.min(12, Math.max(1, state.times));
+      state.teachPerTime = Math.min(Math.max(1, n), Math.max(1, state.teachPerTime));
+      state.camPerTime = Math.min(Math.max(1, n), Math.max(1, state.camPerTime));
+      if (state.avoidSameTime !== false && state.teachPerTime + state.camPerTime > n) {
+        state.camPerTime = Math.max(1, n - state.teachPerTime);
+      }
     }
 
     // 위드맘 설정을 참여자 수에 맞춰 보정 (참여자 목록 변경 시 함께 동기화)
@@ -1629,7 +2198,7 @@
       }
     }
 
-    /* ─────────── 📅 평일수업 전용 설정 (진행자는 위 2~4명 명단 공유) ─────────── */
+    /* ─────────── 📅 평일수업 전용 설정 (진행자는 위 참여자 명단 공유) ─────────── */
     function wdIsHalf() {
       return state.wdStudents >= 5;
     }
@@ -1648,6 +2217,54 @@
       if (state.wdTeachPerTime + state.wdCamPerTime > n) {
         state.wdCamPerTime = Math.max(1, n - state.wdTeachPerTime);
       }
+    }
+
+    /* ─────────── 🏫 단체수업 설정 (숲 · 요리 + 필요할 때만 보조) ─────────── */
+    function normalizeGroup() {
+      const n = state.people.length;
+      if (typeof state.groupAvoidSameTime !== "boolean") state.groupAvoidSameTime = true;
+      if (typeof state.groupAvoidConsecutive !== "boolean") state.groupAvoidConsecutive = true;
+      if (!Number.isInteger(state.groupTimes)) state.groupTimes = 4;
+      state.groupTimes = Math.min(12, Math.max(1, state.groupTimes));
+      ["groupForestPerTime", "groupCookPerTime", "groupAssistPerTime"].forEach((k) => {
+        if (!Number.isInteger(state[k])) state[k] = k === "groupAssistPerTime" ? 0 : 1;
+        state[k] = Math.min(n, Math.max(0, state[k]));
+      });
+      // 한 타임 내 역할 중복 금지일 때는 타임당 필요 인원이 참여자 수를 넘지 않도록
+      // 보조 → 요리 → 숲 순으로 줄인다
+      if (state.groupAvoidSameTime) {
+        let over =
+          state.groupForestPerTime + state.groupCookPerTime + state.groupAssistPerTime - n;
+        const trim = (k) => {
+          if (over <= 0) return;
+          const cut = Math.min(state[k], over);
+          state[k] -= cut;
+          over -= cut;
+        };
+        trim("groupAssistPerTime");
+        trim("groupCookPerTime");
+        trim("groupForestPerTime");
+      }
+      if (state.groupForestPerTime + state.groupCookPerTime + state.groupAssistPerTime < 1) {
+        state.groupForestPerTime = 1;
+      }
+    }
+
+    function renderGroupSettings() {
+      const el = (id) => document.getElementById(id);
+      if (!el("groupTimesVal")) return;
+      el("groupTimesVal").textContent = state.groupTimes;
+      el("groupForestVal").textContent = state.groupForestPerTime;
+      el("groupCookVal").textContent = state.groupCookPerTime;
+      el("groupAssistVal").textContent = state.groupAssistPerTime;
+      el("groupAvoidSameTime").checked = !!state.groupAvoidSameTime;
+      el("groupAvoidConsecutive").checked = !!state.groupAvoidConsecutive;
+      el("groupAssistState").textContent =
+        state.groupAssistPerTime > 0 ? `(타임당 ${state.groupAssistPerTime}명)` : "(필요할 때만)";
+      el("groupAssistHint").innerHTML =
+        state.groupAssistPerTime > 0
+          ? `타임마다 <b>숲 ${state.groupForestPerTime}명 · 요리 ${state.groupCookPerTime}명 · 보조 ${state.groupAssistPerTime}명</b>을 공평하게 나눠요.`
+          : `보조가 필요 없으면 0으로 두세요. <b>숲</b>과 <b>요리</b>만 공평하게 나눠요.`;
     }
 
     // 수업 받는 인원에 따라 역할·안내가 자동으로 바뀌옴
@@ -1692,14 +2309,12 @@
     }
 
     function addPerson() {
-      if (state.people.length >= 4) {
-        showToast("최대 4명까지 추가할 수 있어요.");
-        return;
-      }
       state.people.push(`참여자 ${state.people.length + 1}`);
+      normalizeMode1();
       normalizeRoles2();
       normalizeWm();
       normalizeWd();
+      normalizeGroup();
       clearResults();
       saveState();
       renderPeople();
@@ -1713,9 +2328,11 @@
         return;
       }
       state.people.splice(idx, 1);
+      normalizeMode1();
       normalizeRoles2();
       normalizeWm();
       normalizeWd();
+      normalizeGroup();
       clearResults();
       saveState();
       renderPeople();
@@ -1730,14 +2347,34 @@
       if (state.people.length > count) {
         state.people = state.people.slice(0, count);
       }
+      normalizeMode1();
       normalizeRoles2();
       normalizeWm();
       normalizeWd();
+      normalizeGroup();
       clearResults();
       saveState();
       renderPeople();
       renderSettings();
       renderWdSettings();
+    }
+
+    function addAssist() {
+      const n = state.people.length;
+      const others = state.groupForestPerTime + state.groupCookPerTime;
+      const cap = state.groupAvoidSameTime ? Math.max(0, n - others) : n;
+      if (state.groupAssistPerTime >= cap) {
+        if (cap === 0) {
+          showToast("한 타임에 참여자 전원이 이미 배정돼요. 숲·요리를 줄이면 보조를 넣을 수 있어요.");
+        } else {
+          showToast(`보조는 타임당 ${cap}명까지 넣을 수 있어요.`);
+        }
+        return;
+      }
+      state.groupAssistPerTime += 1;
+      clearResults("group");
+      saveState();
+      renderGroupSettings();
     }
 
     function changeSetting(key, delta) {
@@ -1782,10 +2419,60 @@
         return;
       }
 
+      if (key === "groupTimes") {
+        const before = state.groupTimes;
+        state.groupTimes = Math.min(12, Math.max(1, state.groupTimes + delta));
+        if (state.groupTimes !== before) {
+          clearResults("group");
+          saveState();
+        }
+        renderGroupSettings();
+        return;
+      }
+
+      if (key === "groupForestPerTime" || key === "groupCookPerTime" || key === "groupAssistPerTime") {
+        const n = state.people.length;
+        const before = state[key];
+        const roleSum =
+          state.groupForestPerTime + state.groupCookPerTime + state.groupAssistPerTime;
+        const others = roleSum - before;
+        const max = state.groupAvoidSameTime ? Math.max(0, n - others) : n;
+        const next = Math.min(max, Math.max(0, before + delta));
+        if (next === before) {
+          if (delta > 0 && state.groupAvoidSameTime && roleSum >= n) {
+            showToast("한 타임에 참여자 전원이 이미 배정돼요.");
+          }
+          renderGroupSettings();
+          return;
+        }
+        if (roleSum - before + next < 1) {
+          showToast("숲·요리·보조 중 하나는 1명 이상으로 두세요.");
+          renderGroupSettings();
+          return;
+        }
+        state[key] = next;
+        clearResults("group");
+        saveState();
+        renderGroupSettings();
+        return;
+      }
+
+      if (key === "teachPerTime" || key === "camPerTime") {
+        const n = state.people.length;
+        const other = key === "teachPerTime" ? state.camPerTime : state.teachPerTime;
+        const max = state.avoidSameTime ? Math.max(1, n - other) : n;
+        const before = state[key];
+        state[key] = Math.min(max, Math.max(1, state[key] + delta));
+        if (state[key] !== before) {
+          clearResults("mode1");
+          saveState();
+        }
+        renderSettings();
+        return;
+      }
+
       const limits = {
         times: [1, 12],
-        teachPerTime: [1, 4],
-        camPerTime: [1, 4],
         times2: [1, 12]
       };
       if (key === "forestPerTime" || key === "cookPerTime") {
@@ -1821,13 +2508,16 @@
       document.getElementById("panel1").style.display = mode === 1 ? "block" : "none";
       document.getElementById("panel2").style.display = mode === 2 ? "block" : "none";
       document.getElementById("panel3").style.display = mode === 3 ? "block" : "none";
+      document.getElementById("panel4").style.display = mode === 4 ? "block" : "none";
       document.getElementById("tabMode1").classList.toggle("active", mode === 1);
       document.getElementById("tabMode2").classList.toggle("active", mode === 2);
       document.getElementById("tabMode3").classList.toggle("active", mode === 3);
+      document.getElementById("tabMode4").classList.toggle("active", mode === 4);
       const notes = {
         1: "한 타임에 <b>전체 수업</b>과 <b>카메라</b>를 공평하게 나눠요",
         2: "한 타임에 <b>숲</b>과 <b>요리</b>를 반반씩 나누고, 아래에서는 <b>위드맘 수업·카메라</b>를 따로 뽑아요",
-        3: "<b>수업 받는 인원 4명 이하</b>는 진행자에게 <b>수업·카메라</b>, <b>5명 이상</b>은 <b>숲·요리 반반</b>으로 공평하게 나눠요"
+        3: "<b>수업 받는 인원 4명 이하</b>는 진행자에게 <b>수업·카메라</b>, <b>5명 이상</b>은 <b>숲·요리 반반</b>으로 공평하게 나눠요",
+        4: "한 타임에 <b>숲</b>과 <b>요리</b>를 공평하게 나누고, 필요할 때만 <b>보조</b>를 추가할 수 있어요"
       };
       document.getElementById("modeNote").innerHTML = notes[mode] || notes[1];
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1975,17 +2665,19 @@
       badge.textContent = diff === 0 ? "완벽 균등 배정" : `최대 차이 ${diff}회 (최적 균등)`;
     }
 
-    function copyResult() {
-      if (!lastSchedule || !lastSchedule.schedule) return;
+    function buildResultText() {
+      if (!lastSchedule || !lastSchedule.schedule) return "";
       const lines = ["[전체 수업 · 카메라 배정 결과]"];
+      const first = lastSchedule.schedule[0];
+      lines.push(`(참여자 ${lastSchedule.names.length}명 · ${lastSchedule.schedule.length}타임 · 타임당 수업 ${first.teachIdx.length}명 / 카메라 ${first.camIdx.length}명)`);
       lastSchedule.schedule.forEach((item) => {
         lines.push(`${classTimeLabel(item.time)} | 수업: ${item.teach.join(", ")} / 카메라: ${item.cam.join(", ")}`);
       });
-      const text = lines.join("\n");
-      navigator.clipboard.writeText(text).then(
-        () => showToast("결과를 복사했어요!"),
-        () => showToast("복사에 실패했어요.")
-      );
+      return lines.join("\n");
+    }
+
+    function copyResult() {
+      copyText(buildResultText());
     }
 
     /* ─────────── 모드 2: 숲 · 요리 반반 ─────────── */
@@ -2076,24 +2768,22 @@
       badge.textContent = worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`;
     }
 
-    function copyResult2() {
-      if (!lastSchedule2 || !lastSchedule2.plan) return;
+    function buildResultText2() {
+      if (!lastSchedule2 || !lastSchedule2.plan) return "";
       const names = lastSchedule2.names;
       const lines = ["[숲 · 요리 반반 배정 결과 (카메라 없음)]"];
+      const first = lastSchedule2.plan[0];
+      lines.push(`(참여자 ${names.length}명 · ${lastSchedule2.plan.length}타임 · 타임당 숲 ${first.forestIdx.length}명 / 요리 ${first.cookIdx.length}명)`);
       lastSchedule2.plan.forEach((item) => {
         const forest = item.forestIdx.map((i) => names[i]).join(", ");
         const cook = item.cookIdx.map((i) => names[i]).join(", ");
         lines.push(`${classTimeLabel(item.time)} | 숲: ${forest} / 요리: ${cook}`);
       });
-      const text = lines.join("\n");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(
-          () => showToast("결과를 복사했어요!"),
-          () => showToast("복사에 실패했어요.")
-        );
-      } else {
-        showToast("복사를 지원하지 않는 브라우저예요.");
-      }
+      return lines.join("\n");
+    }
+
+    function copyResult2() {
+      copyText(buildResultText2());
     }
 
     /* ─────────── 💛 위드맘 수업 · 카메라 전용 뽑기 (숲·요리와 별도) ─────────── */
@@ -2187,24 +2877,22 @@
         : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`);
     }
 
-    function copyResultWm() {
-      if (!lastScheduleWm || !lastScheduleWm.plan) return;
+    function buildResultTextWm() {
+      if (!lastScheduleWm || !lastScheduleWm.plan) return "";
       const names = lastScheduleWm.names;
       const lines = ["[위드맘 수업 · 카메라 배정 결과]"];
+      const first = lastScheduleWm.plan[0];
+      lines.push(`(참여자 ${names.length}명 · ${lastScheduleWm.plan.length}타임 · 타임당 수업 ${first.teachIdx.length}명 / 카메라 ${first.camIdx.length}명)`);
       lastScheduleWm.plan.forEach((item) => {
         const teach = item.teachIdx.map((i) => names[i]).join(", ");
         const cam = item.camIdx.map((i) => names[i]).join(", ");
         lines.push(`${wmTimeLabel(item.time, lastScheduleWm.plan.length)} | 수업: ${teach} / 카메라: ${cam}`);
       });
-      const text = lines.join("\n");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(
-          () => showToast("위드맘 결과를 복사했어요!"),
-          () => showToast("복사에 실패했어요.")
-        );
-      } else {
-        showToast("복사를 지원하지 않는 브라우저예요.");
-      }
+      return lines.join("\n");
+    }
+
+    function copyResultWm() {
+      copyText(buildResultTextWm(), "위드맘 결과를 복사했어요!");
     }
 
     /* ─────────── 📅 평일수업 뽑기 (수업 받는 인원에 따라 역할 자동 전환) ─────────── */
@@ -2337,8 +3025,8 @@
         : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`);
     }
 
-    function copyResultWd() {
-      if (!lastScheduleWd || !lastScheduleWd.plan) return;
+    function buildResultTextWd() {
+      if (!lastScheduleWd || !lastScheduleWd.plan) return "";
       const half = lastScheduleWd.kind === "half";
       const names = lastScheduleWd.names;
       const head = half ? "[평일수업 배정 결과 · 숲 · 요리 반반]" : "[평일수업 배정 결과 · 수업 · 카메라]";
@@ -2349,15 +3037,298 @@
         const b = (half ? item.cookIdx : item.camIdx).map((i) => names[i]).join(", ");
         lines.push(`${wdTimeLabel(item.time)} | ${half ? "숲" : "수업"}: ${a} / ${half ? "요리" : "카메라"}: ${b}`);
       });
-      const text = lines.join("\n");
+      return lines.join("\n");
+    }
+
+    function copyResultWd() {
+      copyText(buildResultTextWd(), "평일수업 결과를 복사했어요!");
+    }
+
+    /* ─────────── 🏫 단체수업 뽑기 (숲 · 요리 + 필요할 때만 보조) ─────────── */
+    function generateGroupSchedule() {
+      const names = resolvedNames();
+      const n = names.length;
+      const times = state.groupTimes;
+      const f = state.groupForestPerTime;
+      const c = state.groupCookPerTime;
+      const a = state.groupAssistPerTime;
+      const noDup = !!state.groupAvoidSameTime;
+
+      if (f + c + a < 1) {
+        showToast("한 타임에 배정할 역할 인원을 1명 이상으로 설정해 주세요.");
+        return;
+      }
+      if (noDup && f + c + a > n) {
+        showToast(`한 타임에 ${f + c + a}명이 필요한데 참여자가 ${n}명이에요.`);
+        return;
+      }
+
+      const plan = pickBestGroupPlan(n, times, f, c, a, noDup, 24, state.groupAvoidConsecutive !== false);
+      if (!plan) {
+        showToast("이 설정으로는 편차 ≤ 1 배정을 만들 수 없어요. 인원이나 타임당 인원을 조정해 주세요.");
+        return;
+      }
+
+      const forestCount = Array(n).fill(0);
+      const cookCount = Array(n).fill(0);
+      const assistCount = Array(n).fill(0);
+      plan.forEach((t) => {
+        t.forestIdx.forEach((i) => forestCount[i]++);
+        t.cookIdx.forEach((i) => cookCount[i]++);
+        t.assistIdx.forEach((i) => assistCount[i]++);
+      });
+      const totalCount = forestCount.map((x, i) => x + cookCount[i] + assistCount[i]);
+
+      lastScheduleGroup = {
+        plan,
+        forestCount,
+        cookCount,
+        assistCount,
+        totalCount,
+        names,
+        times,
+        f,
+        c,
+        a
+      };
+      renderGroupResults(lastScheduleGroup);
+    }
+
+    function renderGroupResults({ plan, forestCount, cookCount, assistCount, totalCount, names, f, c, a }) {
+      document.getElementById("resultSectionGroup").style.display = "block";
+      document.getElementById("statsSectionGroup").style.display = "block";
+
+      const caption = document.getElementById("groupResultCaption");
+      if (caption) {
+        caption.innerHTML = `타임당 <b>숲 ${f}명 · 요리 ${c}명${a > 0 ? ` · 보조 ${a}명` : " (보조 없음)"}</b>`;
+      }
+
+      const resultsList = document.getElementById("resultsListGroup");
+      const statsBody = document.getElementById("statsBodyGroup");
+      const n = names.length;
+
+      resultsList.innerHTML = "";
+      plan.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "time-card";
+        card.style.animationDelay = `${Math.min(idx, 12) * 45}ms`;
+
+        const resting = [];
+        for (let i = 0; i < n; i++) {
+          if (
+            item.forestIdx.indexOf(i) === -1 &&
+            item.cookIdx.indexOf(i) === -1 &&
+            item.assistIdx.indexOf(i) === -1
+          ) {
+            resting.push(names[i]);
+          }
+        }
+
+        const roleBox = (cls, title, arr) => `
+            <div class="role-box ${cls}">
+              <div class="role-title">${title}</div>
+              <div class="role-names">${arr.length ? arr.map((i) => escapeHtml(names[i])).join(", ") : "—"}</div>
+            </div>`;
+
+        card.innerHTML = `
+          <div class="time-header">
+            <span class="time-name">${classTimeLabel(item.time)}</span>
+          </div>
+          <div class="roles-row${a > 0 ? " three" : ""}">
+            ${roleBox("forest", "🌲 숲 수업", item.forestIdx)}
+            ${roleBox("cook", "🍳 요리 수업", item.cookIdx)}
+            ${a > 0 ? roleBox("assist", "🙋 보조", item.assistIdx) : ""}
+          </div>
+          ${resting.length ? `<div class="rest-line">☕ 쉬는 사람: ${resting.map(escapeHtml).join(", ")}</div>` : ""}
+        `;
+        resultsList.appendChild(card);
+      });
+
+      statsBody.innerHTML = "";
+      names.forEach((name, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(name)}</td>
+          <td>${forestCount[i]}회</td>
+          <td>${cookCount[i]}회</td>
+          <td>${assistCount[i]}회</td>
+          <td><strong>${totalCount[i]}회</strong></td>
+        `;
+        statsBody.appendChild(tr);
+      });
+
+      const spread = (arr) => Math.max(...arr) - Math.min(...arr);
+      const worst = Math.max(spread(forestCount), spread(cookCount), spread(assistCount), spread(totalCount));
+      const badge = document.getElementById("fairBadgeGroup");
+      badge.textContent = worst === 0
+        ? "완벽 균등 배정"
+        : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`);
+    }
+
+    function buildResultTextGroup() {
+      if (!lastScheduleGroup || !lastScheduleGroup.plan) return "";
+      const names = lastScheduleGroup.names;
+      const f = lastScheduleGroup.f;
+      const c = lastScheduleGroup.c;
+      const a = lastScheduleGroup.a;
+      const lines = ["[단체수업 배정 결과]"];
+      lines.push(`(타임당 숲 ${f}명 · 요리 ${c}명${a > 0 ? ` · 보조 ${a}명` : ""} / 참여자 ${names.length}명)`);
+      lastScheduleGroup.plan.forEach((item) => {
+        const forest = item.forestIdx.map((i) => names[i]).join(", ") || "—";
+        const cook = item.cookIdx.map((i) => names[i]).join(", ") || "—";
+        let line = `${classTimeLabel(item.time)} | 숲: ${forest} / 요리: ${cook}`;
+        if (a > 0) {
+          line += ` / 보조: ${item.assistIdx.map((i) => names[i]).join(", ") || "—"}`;
+        }
+        lines.push(line);
+      });
+      return lines.join("\n");
+    }
+
+    function copyResultGroup() {
+      copyText(buildResultTextGroup(), "단체수업 결과를 복사했어요!");
+    }
+
+    /* ─────────── 📚 뽑기 기록 저장 (localStorage) ─────────── */
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          history = parsed
+            .filter((r) => r && typeof r.text === "string" && typeof r.title === "string")
+            .slice(0, HISTORY_LIMIT);
+        }
+      } catch (_) {
+        history = [];
+      }
+    }
+
+    function persistHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      } catch (_) {}
+    }
+
+    function formatSavedAt(iso) {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso || "");
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      const h = d.getHours();
+      const ampm = h < 12 ? "오전" : "오후";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]}) ${ampm} ${h12}:${mm}`;
+    }
+
+    function addHistory(title, text) {
+      const rec = {
+        id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        at: new Date().toISOString(),
+        title: title,
+        text: text
+      };
+      if (history[0] && history[0].title === title && history[0].text === text) {
+        history[0].at = rec.at;
+        persistHistory();
+        renderHistory();
+        return { rec: history[0], duplicate: true };
+      }
+      history.unshift(rec);
+      if (history.length > HISTORY_LIMIT) history = history.slice(0, HISTORY_LIMIT);
+      persistHistory();
+      renderHistory();
+      return { rec: rec, duplicate: false };
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById("historyList");
+      if (!listEl) return;
+      const countEl = document.getElementById("historyCount");
+      const clearBtn = document.getElementById("historyClearBtn");
+      if (countEl) countEl.textContent = history.length;
+      if (clearBtn) clearBtn.style.display = history.length ? "inline-flex" : "none";
+
+      listEl.innerHTML = "";
+      if (!history.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-hint";
+        empty.textContent = "아직 저장한 기록이 없어요. 결과 카드에서 💾 결과 저장을 누르면 여기에 쌓여요.";
+        listEl.appendChild(empty);
+        return;
+      }
+      history.forEach((rec) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        item.innerHTML = `
+          <div class="history-head">
+            <span class="history-title">${escapeHtml(rec.title)}</span>
+            <span class="history-date">${escapeHtml(formatSavedAt(rec.at))}</span>
+          </div>
+          <div class="history-body">${escapeHtml(rec.text)}</div>
+          <div class="row-actions">
+            <button class="btn btn-secondary" style="padding: 5px 9px; font-size: 0.76rem;" onclick="copyHistory('${rec.id}')">📋 복사</button>
+            <button class="btn btn-secondary" style="padding: 5px 9px; font-size: 0.76rem;" onclick="deleteHistory('${rec.id}')">🗑 삭제</button>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function copyText(text, okMsg) {
+      if (!text) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
-          () => showToast("평일수업 결과를 복사했어요!"),
+          () => showToast(okMsg || "결과를 복사했어요!"),
           () => showToast("복사에 실패했어요.")
         );
       } else {
         showToast("복사를 지원하지 않는 브라우저예요.");
       }
+    }
+
+    function saveResult(kind) {
+      const map = {
+        mode1: { title: "전체 수업 · 카메라", build: buildResultText },
+        forest: { title: "숲 · 요리 반반", build: buildResultText2 },
+        wm: { title: "위드맘 수업 · 카메라", build: buildResultTextWm },
+        wd: { title: "평일수업", build: buildResultTextWd },
+        group: { title: "단체수업", build: buildResultTextGroup }
+      };
+      const entry = map[kind];
+      if (!entry) return;
+      const text = entry.build();
+      if (!text) {
+        showToast("먼저 결과를 뽑아 주세요.");
+        return;
+      }
+      const added = addHistory(entry.title, text);
+      showToast(added.duplicate ? "이미 맨 위에 저장된 결과예요." : "📚 저장된 기록에 담았어요!");
+    }
+
+    function copyHistory(id) {
+      const rec = history.filter((r) => r.id === id)[0];
+      if (!rec) return;
+      copyText(rec.text);
+    }
+
+    function deleteHistory(id) {
+      const next = history.filter((r) => r.id !== id);
+      if (next.length === history.length) return;
+      history = next;
+      persistHistory();
+      renderHistory();
+      showToast("기록을 삭제했어요.");
+    }
+
+    function clearHistory() {
+      if (!history.length) return;
+      if (typeof window.confirm === "function" && !window.confirm("저장된 기록을 모두 지울까요?")) return;
+      history = [];
+      persistHistory();
+      renderHistory();
+      showToast("저장된 기록을 모두 지웠어요.");
     }
 
     function escapeHtml(str) {
@@ -2379,10 +3350,12 @@
     }
 
     loadState();
+    loadHistory();
     normalizeRoles2();
     renderPeople();
     renderSettings();
     renderWdSettings();
+    renderHistory();
     setMode(state.mode);
   </script>
 </body>
