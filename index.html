@@ -2349,9 +2349,9 @@
       const cap = state.groupAvoidSameTime ? Math.max(0, n - others) : n;
       if (state.groupAssistPerTime >= cap) {
         if (cap === 0) {
-          showToast("한 타임에 참여자 전원이 이미 배정돼요. 숲·요리를 줄이면 보조를 넣을 수 있어요.");
+          showToast("이미 참여자 전원이 배정돼 있어요. 숲·요리를 줄이면 보조를 넣을 수 있어요.");
         } else {
-          showToast(`보조는 타임당 ${cap}명까지 넣을 수 있어요.`);
+          showToast(`보조는 ${cap}명까지 넣을 수 있어요.`);
         }
         return;
       }
@@ -2419,7 +2419,7 @@
         const next = Math.min(max, Math.max(0, before + delta));
         if (next === before) {
           if (delta > 0 && state.groupAvoidSameTime && roleSum >= n) {
-            showToast("한 타임에 참여자 전원이 이미 배정돼요.");
+            showToast("이미 참여자 전원이 배정돼 있어요.");
           }
           renderGroupSettings();
           return;
@@ -3034,17 +3034,17 @@
       const noDup = !!state.groupAvoidSameTime;
 
       if (f + c + a < 1) {
-        showToast("한 타임에 배정할 역할 인원을 1명 이상으로 설정해 주세요.");
+        showToast("배정할 역할 인원을 1명 이상으로 설정해 주세요.");
         return;
       }
       if (noDup && f + c + a > n) {
-        showToast(`한 타임에 ${f + c + a}명이 필요한데 참여자가 ${n}명이에요.`);
+        showToast(`단체수업 한 번에 ${f + c + a}명이 필요한데 참여자가 ${n}명이에요.`);
         return;
       }
 
       const plan = pickBestGroupPlan(n, times, f, c, a, noDup, 24, false);
       if (!plan) {
-        showToast("이 설정으로는 편차 ≤ 1 배정을 만들 수 없어요. 인원이나 타임당 인원을 조정해 주세요.");
+        showToast("이 설정으로는 공평하게 나눌 수 없어요. 숲·요리·보조 인원을 조정해 주세요.");
         return;
       }
 
