@@ -1146,20 +1146,12 @@
     <div id="panel4" style="display: none;">
       <section class="card gc-card">
         <div class="section-title">
-          <span>⏰ 타임 &amp; 인원 설정</span>
-          <span class="badge gc-badge">숲 · 요리 · 보조</span>
+          <span>👥 역할 &amp; 인원 설정</span>
+          <span class="badge gc-badge">1회 · 숲 · 요리 · 보조</span>
         </div>
-        <div class="settings-grid">
+        <div class="settings-grid two">
           <div class="setting-box">
-            <span class="setting-label">총 타임 수</span>
-            <div class="stepper">
-              <button onclick="changeSetting('groupTimes', -1)">−</button>
-              <span id="groupTimesVal">4</span>
-              <button onclick="changeSetting('groupTimes', 1)">+</button>
-            </div>
-          </div>
-          <div class="setting-box">
-            <span class="setting-label">타임당 숲</span>
+            <span class="setting-label">숲</span>
             <div class="stepper">
               <button onclick="changeSetting('groupForestPerTime', -1)">−</button>
               <span id="groupForestVal">1</span>
@@ -1167,7 +1159,7 @@
             </div>
           </div>
           <div class="setting-box">
-            <span class="setting-label">타임당 요리</span>
+            <span class="setting-label">요리</span>
             <div class="stepper">
               <button onclick="changeSetting('groupCookPerTime', -1)">−</button>
               <span id="groupCookVal">1</span>
@@ -1178,7 +1170,7 @@
 
         <div class="assist-row">
           <div class="setting-box assist-box">
-            <span class="setting-label">🙋 타임당 보조 <span class="assist-sub" id="groupAssistState">(필요할 때만)</span></span>
+            <span class="setting-label">🙋 보조 <span class="assist-sub" id="groupAssistState">(필요할 때만)</span></span>
             <div class="stepper">
               <button onclick="changeSetting('groupAssistPerTime', -1)">−</button>
               <span id="groupAssistVal">0</span>
@@ -1194,11 +1186,7 @@
         <div class="toggle-row">
           <label>
             <input type="checkbox" id="groupAvoidSameTime" checked onchange="saveToggles()" />
-            한 타임 내 역할 중복 금지
-          </label>
-          <label>
-            <input type="checkbox" id="groupAvoidConsecutive" checked onchange="saveToggles()" />
-            연속 타임 같은 역할 최대한 피하기
+            역할 중복 금지
           </label>
         </div>
       </section>
@@ -2029,12 +2017,11 @@
       wdTimes: 4,
       wdTeachPerTime: 1,
       wdCamPerTime: 1,
-      groupTimes: 4,
+      groupTimes: 1,
       groupForestPerTime: 1,
       groupCookPerTime: 1,
       groupAssistPerTime: 0,
       groupAvoidSameTime: true,
-      groupAvoidConsecutive: true,
       manualRoles2: false
     };
 
@@ -2129,8 +2116,8 @@
       state.avoidSameTime = document.getElementById("avoidSameTime").checked;
       state.avoidConsecutive = document.getElementById("avoidConsecutive").checked;
       state.avoidConsecutive2 = document.getElementById("avoidConsecutive2").checked;
-      state.groupAvoidSameTime = document.getElementById("groupAvoidSameTime").checked;
-      state.groupAvoidConsecutive = document.getElementById("groupAvoidConsecutive").checked;
+      const groupDup = document.getElementById("groupAvoidSameTime");
+      if (groupDup) state.groupAvoidSameTime = groupDup.checked;
       saveState();
     }
 
@@ -2219,13 +2206,12 @@
       }
     }
 
-    /* ─────────── 🏫 단체수업 설정 (숲 · 요리 + 필요할 때만 보조) ─────────── */
+    /* ─────────── 🏫 단체수업 설정 (1회 · 숲 · 요리 + 필요할 때만 보조) ─────────── */
     function normalizeGroup() {
       const n = state.people.length;
       if (typeof state.groupAvoidSameTime !== "boolean") state.groupAvoidSameTime = true;
-      if (typeof state.groupAvoidConsecutive !== "boolean") state.groupAvoidConsecutive = true;
-      if (!Number.isInteger(state.groupTimes)) state.groupTimes = 4;
-      state.groupTimes = Math.min(12, Math.max(1, state.groupTimes));
+      // 단체수업은 무조건 1회만 진행한다 (예전에 저장된 여러 타임 값도 1로 맞춘다)
+      state.groupTimes = 1;
       ["groupForestPerTime", "groupCookPerTime", "groupAssistPerTime"].forEach((k) => {
         if (!Number.isInteger(state[k])) state[k] = k === "groupAssistPerTime" ? 0 : 1;
         state[k] = Math.min(n, Math.max(0, state[k]));
@@ -2252,18 +2238,16 @@
 
     function renderGroupSettings() {
       const el = (id) => document.getElementById(id);
-      if (!el("groupTimesVal")) return;
-      el("groupTimesVal").textContent = state.groupTimes;
+      if (!el("groupForestVal")) return;
       el("groupForestVal").textContent = state.groupForestPerTime;
       el("groupCookVal").textContent = state.groupCookPerTime;
       el("groupAssistVal").textContent = state.groupAssistPerTime;
       el("groupAvoidSameTime").checked = !!state.groupAvoidSameTime;
-      el("groupAvoidConsecutive").checked = !!state.groupAvoidConsecutive;
       el("groupAssistState").textContent =
-        state.groupAssistPerTime > 0 ? `(타임당 ${state.groupAssistPerTime}명)` : "(필요할 때만)";
+        state.groupAssistPerTime > 0 ? `(${state.groupAssistPerTime}명)` : "(필요할 때만)";
       el("groupAssistHint").innerHTML =
         state.groupAssistPerTime > 0
-          ? `타임마다 <b>숲 ${state.groupForestPerTime}명 · 요리 ${state.groupCookPerTime}명 · 보조 ${state.groupAssistPerTime}명</b>을 공평하게 나눠요.`
+          ? `단체수업 한 번에 <b>숲 ${state.groupForestPerTime}명 · 요리 ${state.groupCookPerTime}명 · 보조 ${state.groupAssistPerTime}명</b>을 공평하게 나눠요.`
           : `보조가 필요 없으면 0으로 두세요. <b>숲</b>과 <b>요리</b>만 공평하게 나눠요.`;
     }
 
@@ -2378,6 +2362,12 @@
     }
 
     function changeSetting(key, delta) {
+      // 단체수업은 항상 1회 — 예전 화면(캐시)에서 타임 수를 조절해도 무시한다
+      if (key === "groupTimes") {
+        state.groupTimes = 1;
+        return;
+      }
+
       if (key === "wmTimes" || key === "wmTeachPerTime" || key === "wmCamPerTime") {
         const n = state.people.length;
         let max = 12;
@@ -2416,17 +2406,6 @@
           saveState();
         }
         renderWdSettings();
-        return;
-      }
-
-      if (key === "groupTimes") {
-        const before = state.groupTimes;
-        state.groupTimes = Math.min(12, Math.max(1, state.groupTimes + delta));
-        if (state.groupTimes !== before) {
-          clearResults("group");
-          saveState();
-        }
-        renderGroupSettings();
         return;
       }
 
@@ -2517,7 +2496,7 @@
         1: "한 타임에 <b>전체 수업</b>과 <b>카메라</b>를 공평하게 나눠요",
         2: "한 타임에 <b>숲</b>과 <b>요리</b>를 반반씩 나누고, 아래에서는 <b>위드맘 수업·카메라</b>를 따로 뽑아요",
         3: "<b>수업 받는 인원 4명 이하</b>는 진행자에게 <b>수업·카메라</b>, <b>5명 이상</b>은 <b>숲·요리 반반</b>으로 공평하게 나눠요",
-        4: "한 타임에 <b>숲</b>과 <b>요리</b>를 공평하게 나누고, 필요할 때만 <b>보조</b>를 추가할 수 있어요"
+        4: "단체수업은 <b>한 번</b>만 진행돼요. <b>숲</b>과 <b>요리</b>를 배정하고, 필요할 때만 <b>보조</b>를 추가할 수 있어요"
       };
       document.getElementById("modeNote").innerHTML = notes[mode] || notes[1];
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3044,11 +3023,11 @@
       copyText(buildResultTextWd(), "평일수업 결과를 복사했어요!");
     }
 
-    /* ─────────── 🏫 단체수업 뽑기 (숲 · 요리 + 필요할 때만 보조) ─────────── */
+    /* ─────────── 🏫 단체수업 뽑기 (1회 · 숲 · 요리 + 필요할 때만 보조) ─────────── */
     function generateGroupSchedule() {
       const names = resolvedNames();
       const n = names.length;
-      const times = state.groupTimes;
+      const times = 1; // 단체수업은 무조건 1회
       const f = state.groupForestPerTime;
       const c = state.groupCookPerTime;
       const a = state.groupAssistPerTime;
@@ -3063,7 +3042,7 @@
         return;
       }
 
-      const plan = pickBestGroupPlan(n, times, f, c, a, noDup, 24, state.groupAvoidConsecutive !== false);
+      const plan = pickBestGroupPlan(n, times, f, c, a, noDup, 24, false);
       if (!plan) {
         showToast("이 설정으로는 편차 ≤ 1 배정을 만들 수 없어요. 인원이나 타임당 인원을 조정해 주세요.");
         return;
@@ -3100,7 +3079,7 @@
 
       const caption = document.getElementById("groupResultCaption");
       if (caption) {
-        caption.innerHTML = `타임당 <b>숲 ${f}명 · 요리 ${c}명${a > 0 ? ` · 보조 ${a}명` : " (보조 없음)"}</b>`;
+        caption.innerHTML = `단체수업 1회 · 🌲 숲 <b>${f}명</b> · 🍳 요리 <b>${c}명</b>${a > 0 ? ` · 🙋 보조 <b>${a}명</b>` : " (보조 없음)"} · 참여자 ${names.length}명`;
       }
 
       const resultsList = document.getElementById("resultsListGroup");
@@ -3132,7 +3111,7 @@
 
         card.innerHTML = `
           <div class="time-header">
-            <span class="time-name">${classTimeLabel(item.time)}</span>
+            <span class="time-name">🏫 단체수업</span>
           </div>
           <div class="roles-row${a > 0 ? " three" : ""}">
             ${roleBox("forest", "🌲 숲 수업", item.forestIdx)}
@@ -3171,17 +3150,29 @@
       const f = lastScheduleGroup.f;
       const c = lastScheduleGroup.c;
       const a = lastScheduleGroup.a;
+      const item = lastScheduleGroup.plan[0];
+      if (!item) return "";
       const lines = ["[단체수업 배정 결과]"];
-      lines.push(`(타임당 숲 ${f}명 · 요리 ${c}명${a > 0 ? ` · 보조 ${a}명` : ""} / 참여자 ${names.length}명)`);
-      lastScheduleGroup.plan.forEach((item) => {
-        const forest = item.forestIdx.map((i) => names[i]).join(", ") || "—";
-        const cook = item.cookIdx.map((i) => names[i]).join(", ") || "—";
-        let line = `${classTimeLabel(item.time)} | 숲: ${forest} / 요리: ${cook}`;
-        if (a > 0) {
-          line += ` / 보조: ${item.assistIdx.map((i) => names[i]).join(", ") || "—"}`;
+      lines.push(`(숲 ${f}명 · 요리 ${c}명${a > 0 ? ` · 보조 ${a}명` : ""} / 참여자 ${names.length}명)`);
+      lines.push("");
+      lines.push(`🌲 숲: ${item.forestIdx.map((i) => names[i]).join(", ") || "—"}`);
+      lines.push(`🍳 요리: ${item.cookIdx.map((i) => names[i]).join(", ") || "—"}`);
+      if (a > 0) {
+        lines.push(`🙋 보조: ${item.assistIdx.map((i) => names[i]).join(", ") || "—"}`);
+      }
+      const resting = [];
+      for (let i = 0; i < names.length; i++) {
+        if (
+          item.forestIdx.indexOf(i) === -1 &&
+          item.cookIdx.indexOf(i) === -1 &&
+          item.assistIdx.indexOf(i) === -1
+        ) {
+          resting.push(names[i]);
         }
-        lines.push(line);
-      });
+      }
+      if (resting.length) {
+        lines.push(`☕ 쉬는 사람: ${resting.join(", ")}`);
+      }
       return lines.join("\n");
     }
 
