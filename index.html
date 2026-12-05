@@ -1258,6 +1258,7 @@
        ============================================================ */
     // === FAIR-PLAN-BEGIN ===
     // specialIdx: 이름이 '예서'인 참여자. 숲에 절대 들어가지 않고, 배정되는 타임에는 항상 요리로만 들어간다.
+    //              11:30(두 번째 타임, t === 1)에는 반드시 요리로 들어간다 (그 타임은 쉬지 않는다).
     // restFirstIdx: 이름이 '소은'인 참여자. (쉬는 자리가 있는 타임이면) 첫 타임(10:00)은 쉬고,
     //               전체 타임에서 정확히 1번만 쉰다 (총 담당 = times - 1).
     function buildFairPlan(n, times, forestPerTime, cookPerTime, specialIdx, restFirstIdx) {
@@ -1271,6 +1272,8 @@
       // 한 타임에 전원이 배정되면 아무도 쉴 수 없으니 규칙을 걸지 않는다
       const si = siRaw !== -1 && siRaw !== yi && forestPerTime + cookPerTime < n ? siRaw : -1;
       const restRule = si !== -1;
+      // 11:30(두 번째 타임)에 예서를 요리로 고정하는 규칙 (그 타임에 쉴 수 없음)
+      const pinYeseo11 = ruleOn && times >= 2 && cookPerTime >= 1;
 
       const everyone = [];
       for (let i = 0; i < n; i++) everyone.push(i);
@@ -1334,7 +1337,8 @@
         const cyCands = [];
         const seenCy = {};
         const pushCy = (v) => {
-          if (!Number.isInteger(v) || v < 0 || v > Math.min(times, cSlots) || seenCy[v]) return;
+          if (!Number.isInteger(v)) return;
+          if (v < (pinYeseo11 ? 1 : 0) || v > Math.min(times, cSlots) || seenCy[v]) return;
           seenCy[v] = 1;
           cyCands.push(v);
         };
@@ -1485,6 +1489,7 @@
           if ((nodes & 7) === 0 && deadline && Date.now() > deadline) return false;
 
           const first = sequence.length === 0;
+          const second = sequence.length === 1;
           const left = times - sequence.length - 1;
           const prev = sequence.length ? sequence[sequence.length - 1] : null;
 
@@ -1494,6 +1499,8 @@
             const pat = patterns[k];
             // 첫 타임(10:00)에는 '소은'을 어느 역할에도 넣지 않는다
             if (first && pat.hasRestFirst) continue;
+            // 두 번째 타임(11:30)에는 '예서'가 반드시 요리다
+            if (second && pinYeseo11 && pat.cook.indexOf(yi) === -1) continue;
             let repeat = 0;
             let load = 0;
             for (let i = 0; i < pat.forest.length; i++) {
@@ -1556,7 +1563,9 @@
         for (let t = 0; t < times; t++) {
           const forestIdx = [];
           const cookIdx = [];
-          if (ruleOn && yeseoPlaced < yeseoTarget && cookIdx.length < cookPerTime) {
+          // 11:30 고정 규칙이 있으면 첫 타임(10:00)은 비워 두고 두 번째 타임부터 넣는다
+          const yeseoWindow = !pinYeseo11 || t >= 1 || yeseoTarget >= times;
+          if (ruleOn && yeseoWindow && yeseoPlaced < yeseoTarget && cookIdx.length < cookPerTime) {
             cookIdx.push(yi);
             yeseoPlaced++;
           }
