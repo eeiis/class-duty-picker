@@ -1257,35 +1257,56 @@
        - 최소 배정자 우선 + 동률 랜덤 + 연속 같은 역할 최소화
        ============================================================ */
     // === FAIR-PLAN-BEGIN ===
-    // specialIdx: 이름이 '예서'인 참여자. 숲에 절대 들어가지 않고, 배정되는 타임에는 항상 요리로만 들어간다.
-    //              11:30(두 번째 타임, t === 1)에는 반드시 요리로 들어간다 (그 타임은 쉬지 않는다).
-    //              15:00(네 번째 타임, t === 3)에는 쉬는 자리가 있으면 반드시 쉰다 (배정하지 않는다).
-    // restFirstIdx: 이름이 '소은'인 참여자. (쉬는 자리가 있는 타임이면) 첫 타임(10:00)은 쉬고,
-    //               전체 타임에서 정확히 1번만 쉰다 (총 담당 = times - 1).
-    // jaeheeIdx: 이름이 '재희'인 참여자. 15:00(네 번째 타임, t === 3)에는 요리로 들어간다.
-    function buildFairPlan(n, times, forestPerTime, cookPerTime, specialIdx, restFirstIdx, jaeheeIdx) {
+    // 슬롯별 고정 배정. index = 타임 인덱스 (10:00, 11:30, 13:30, 15:00).
+    //   - 고정된 이름이 명단에 없거나, 그 타임에 그 역할 자리가 없으면(숲 0명/요리 0명)
+    //     그 고정만 조용히 건너뛰고 나머지는 공평하게 채운다.
+    //   - 4타임보다 적으면 앞에서부터 같은 표를 쓰고, 4타임을 넘는 타임에는 고정이 없다.
+    //   - 화면에는 표시하지 않고 계산에만 쓴다.
+    const HALF_PINS = [
+      { forest: "재희", cook: "예서" }, // 10:00
+      { forest: "소은", cook: "재희" }, // 11:30
+      { forest: "예서", cook: "소은" }, // 13:30
+      { forest: "재희", cook: "소은" } // 15:00
+    ];
+
+    // 이번 뽑기에 실제로 걸리는 고정만 골라낸다: 타임별 {forestIdx, cookIdx} + 고정된 사람 목록
+    function halfPinPlan(names, times, forestPerTime, cookPerTime) {
+      const list = names || [];
+      const perTime = [];
+      const pinned = [];
+      for (let t = 0; t < times; t++) {
+        const rule = HALF_PINS[t];
+        let fi = -1;
+        let ci = -1;
+        if (rule) {
+          if (forestPerTime >= 1) {
+            const v = nameIndex(list, rule.forest);
+            if (v !== -1) fi = v;
+          }
+          if (cookPerTime >= 1) {
+            const v = nameIndex(list, rule.cook);
+            if (v !== -1 && v !== fi) ci = v;
+          }
+        }
+        perTime.push({ forestIdx: fi, cookIdx: ci });
+        if (fi !== -1 && pinned.indexOf(fi) === -1) pinned.push(fi);
+        if (ci !== -1 && pinned.indexOf(ci) === -1) pinned.push(ci);
+      }
+      return { perTime: perTime, pinned: pinned };
+    }
+
+    function buildFairPlan(n, times, forestPerTime, cookPerTime, names) {
       if (n < 2 || times < 1 || forestPerTime < 1 || cookPerTime < 1) return null;
       if (forestPerTime + cookPerTime > n) return null;
 
-      const idxOf = (v) => (Number.isInteger(v) && v >= 0 && v < n ? v : -1);
-      const yi = idxOf(specialIdx);
-      const ruleOn = yi !== -1;
-      const siRaw = idxOf(restFirstIdx);
-      // 한 타임에 전원이 배정되면 아무도 쉴 수 없으니 규칙을 걸지 않는다
-      const si = siRaw !== -1 && siRaw !== yi && forestPerTime + cookPerTime < n ? siRaw : -1;
-      const restRule = si !== -1;
-      // 11:30(두 번째 타임)에 예서를 요리로 고정하는 규칙 (그 타임에 쉴 수 없음)
-      const pinYeseo11 = ruleOn && times >= 2 && cookPerTime >= 1;
-
-      // 재희: 15:00에 요리로 고정
-      const jiRaw = idxOf(jaeheeIdx);
-      const ji = jiRaw !== -1 && jiRaw !== yi && (si === -1 || jiRaw !== si) ? jiRaw : -1;
-      // 15:00(네 번째 타임)은 예서가 쉬는 타임이다 (쉴 자리가 있을 때만)
-      const roomToRest15 = forestPerTime + cookPerTime < n;
-      const pinYeseoRest15 = ruleOn && times >= 4 && roomToRest15;
-      // 15:00에 재희를 요리로 고정 (예서가 그 타임에 무조건 요리여야 하고 요리 자리가 1개뿐이면 양보)
-      const pinJaehee15 =
-        ji !== -1 && times >= 4 && cookPerTime >= 1 && !(ruleOn && !roomToRest15 && cookPerTime === 1);
+      const pins = halfPinPlan(names, times, forestPerTime, cookPerTime);
+      const pinAt = pins.perTime;
+      const pf = new Array(n).fill(0);
+      const pc = new Array(n).fill(0);
+      pinAt.forEach((p) => {
+        if (p.forestIdx !== -1) pf[p.forestIdx]++;
+        if (p.cookIdx !== -1) pc[p.cookIdx]++;
+      });
 
       const everyone = [];
       for (let i = 0; i < n; i++) everyone.push(i);
@@ -1307,7 +1328,6 @@
       const forestSets = choose(everyone, forestPerTime);
       for (let a = 0; a < forestSets.length; a++) {
         const forest = forestSets[a];
-        if (ruleOn && forest.indexOf(yi) !== -1) continue;
         const rest = everyone.filter((p) => forest.indexOf(p) === -1);
         const cookSets = choose(rest, cookPerTime);
         for (let b = 0; b < cookSets.length; b++) {
@@ -1316,146 +1336,97 @@
             forest: forest,
             cook: cook,
             fKey: forest.slice().sort((x, y) => x - y).join("-"),
-            cKey: cook.slice().sort((x, y) => x - y).join("-"),
-            hasRestFirst: restRule && (forest.indexOf(si) !== -1 || cook.indexOf(si) !== -1)
+            cKey: cook.slice().sort((x, y) => x - y).join("-")
           });
         }
       }
       if (!patterns.length) return null;
+
+      // 타임별로 고정과 맞는 패턴만 남긴다
+      const patternsAt = [];
+      for (let t = 0; t < times; t++) {
+        const pin = pinAt[t];
+        const list = [];
+        for (let k = 0; k < patterns.length; k++) {
+          const pat = patterns[k];
+          if (pin.forestIdx !== -1 && pat.forest.indexOf(pin.forestIdx) === -1) continue;
+          if (pin.cookIdx !== -1 && pat.cook.indexOf(pin.cookIdx) === -1) continue;
+          list.push(pat);
+        }
+        if (!list.length) return null;
+        patternsAt.push(list);
+      }
 
       const fSlots = forestPerTime * times;
       const cSlots = cookPerTime * times;
       const tSlots = fSlots + cSlots;
 
       // 합이 고정이면 "모든 값이 floor/ceil 안" ⟺ 편차 ≤ 1
-      const rangeFor = (sum, count) => {
-        if (count < 1 || sum < 0) return null;
-        return [Math.floor(sum / count), Math.ceil(sum / count)];
+      const bandFor = (sum, count) => [Math.floor(sum / count), Math.ceil(sum / count)];
+
+      const sumFits = (lo, hi, slots) => {
+        let loSum = 0;
+        let hiSum = 0;
+        for (let i = 0; i < n; i++) {
+          loSum += lo[i];
+          hiSum += hi[i];
+        }
+        return loSum <= slots && hiSum >= slots;
       };
 
-      // 예서가 요리를 맡을 횟수(cy) · 소은이 숲을 맡을 횟수(fS) 후보.
-      // 먼저 전체 총 담당이 공평한 구간에 들어가는 값을 시도한다.
-      const targets = [];
-      const seenTarget = {};
-      const pushTarget = (cy, fS) => {
-        const key = cy + "|" + fS;
-        if (seenTarget[key]) return;
-        seenTarget[key] = 1;
-        targets.push({ cy: cy, fS: fS });
-      };
-      if (!ruleOn && !restRule) {
-        pushTarget(null, null);
-      } else {
-        const cyCands = [];
-        const seenCy = {};
-        const pushCy = (v) => {
-          if (!Number.isInteger(v)) return;
-          const cyMax = pinYeseoRest15 ? Math.min(times - 1, cSlots) : Math.min(times, cSlots);
-          if (v < (pinYeseo11 ? 1 : 0) || v > cyMax || seenCy[v]) return;
-          seenCy[v] = 1;
-          cyCands.push(v);
-        };
-        if (ruleOn) {
-          const tR = rangeFor(tSlots, n);
-          if (tR) { pushCy(tR[1]); pushCy(tR[0]); }
-          for (let v = pinYeseoRest15 ? Math.min(times - 1, cSlots) : Math.min(times, cSlots); v >= 0; v--) pushCy(v);
-        } else {
-          cyCands.push(null);
-        }
-        for (let c = 0; c < cyCands.length; c++) {
-          const cy = cyCands[c];
-          if (!restRule) {
-            pushTarget(cy, null);
-            continue;
-          }
-          const maxFS = Math.min(times - 1, fSlots);
-          const order = [];
-          const center = fSlots * (times - 1) / Math.max(1, tSlots);
-          for (let v = 0; v <= maxFS; v++) order.push(v);
-          order.sort((a, b) => Math.abs(a - center) - Math.abs(b - center) || a - b);
-          for (let k = 0; k < order.length; k++) pushTarget(cy, order[k]);
-        }
-      }
-
-      // 후보를 "전체 총 담당 편차가 가장 작아지는 순서"로 시도한다
-      const estimateSpread = (t) => {
-        const vals = [];
-        const usedCy = ruleOn ? t.cy : 0;
-        if (ruleOn) vals.push(t.cy);
-        if (restRule) vals.push(times - 1);
-        const freeCount = n - (ruleOn ? 1 : 0) - (restRule ? 1 : 0);
-        if (freeCount > 0) {
-          const tRes = tSlots - usedCy - (restRule ? times - 1 : 0);
-          if (tRes < 0) return Infinity;
-          vals.push(Math.floor(tRes / freeCount));
-          vals.push(Math.ceil(tRes / freeCount));
-        }
-        if (!vals.length) return 0;
-        return Math.max.apply(null, vals) - Math.min.apply(null, vals);
-      };
-      for (let k = 0; k < targets.length; k++) targets[k].est = estimateSpread(targets[k]);
-      targets.sort((x, y) =>
-        (x.est - y.est) ||
-        ((y.cy === null ? 0 : y.cy) - (x.cy === null ? 0 : x.cy)) ||
-        ((x.fS === null ? 0 : x.fS) - (y.fS === null ? 0 : y.fS))
-      );
-
-      const makeBands = (cy, fS) => {
+      // pinFixed=true → 고정된 사람은 고정 횟수 그대로, 나머지가 남은 자리를 편차 ≤ 1로 나눈다.
+      // pinFixed=false → 모두를 floor/ceil 구간에 넣어 본다 (고정이 그 구간을 넘으면 그만큼 늘려 준다).
+      const makeBands = (pinFixed) => {
         const b = {
           fLo: new Array(n).fill(0), fHi: new Array(n).fill(0),
           cLo: new Array(n).fill(0), cHi: new Array(n).fill(0),
           tLo: new Array(n).fill(0), tHi: new Array(n).fill(0)
         };
-        const cyApplied = ruleOn ? cy : 0;
-        if (cy === null && fS === null) {
-          const fb = rangeFor(fSlots, n), cb = rangeFor(cSlots, n), tb = rangeFor(tSlots, n);
-          for (let i = 0; i < n; i++) {
-            b.fLo[i] = fb[0]; b.fHi[i] = fb[1];
-            b.cLo[i] = cb[0]; b.cHi[i] = cb[1];
-            b.tLo[i] = tb[0]; b.tHi[i] = tb[1];
-          }
-          return b;
-        }
-        // 예서: 숲 0회 · 요리 cy회 고정
-        if (ruleOn) {
-          b.fLo[yi] = 0; b.fHi[yi] = 0;
-          b.cLo[yi] = cy; b.cHi[yi] = cy;
-          b.tLo[yi] = cy; b.tHi[yi] = cy;
-        }
-        // 소은: 첫 타임은 쉬고(패턴 단계에서 제외), 총 담당 = times - 1 고정
-        if (restRule) {
-          const cS = times - 1 - fS;
-          b.fLo[si] = fS; b.fHi[si] = fS;
-          b.cLo[si] = cS; b.cHi[si] = cS;
-          b.tLo[si] = times - 1; b.tHi[si] = times - 1;
-        }
-        // 나머지 인원끼리 남은 슬롯을 편차 ≤ 1로 나눈다
-        const free = [];
+        const fq = bandFor(fSlots, n);
+        const cq = bandFor(cSlots, n);
+        const tq = bandFor(tSlots, n);
         for (let i = 0; i < n; i++) {
-          if (ruleOn && i === yi) continue;
-          if (restRule && i === si) continue;
-          free.push(i);
+          // 고정은 패턴 단계에서 이미 강제되므로, 여기서는 아래 목표를 올리지 않는다.
+          // (아래 목표를 고정 횟수까지 올리면 남는 자리 계산과 어긋나 풀 수 없는 구간이 생긴다)
+          b.fLo[i] = fq[0]; b.fHi[i] = Math.min(times, Math.max(pf[i], fq[1]));
+          b.cLo[i] = cq[0]; b.cHi[i] = Math.min(times, Math.max(pc[i], cq[1]));
+          b.tLo[i] = tq[0]; b.tHi[i] = Math.min(times, Math.max(pf[i] + pc[i], tq[1]));
         }
-        if (!free.length) return null;
-        const fRes = fSlots - (restRule ? fS : 0);
-        const cRes = cSlots - cyApplied - (restRule ? times - 1 - fS : 0);
-        const tRes = tSlots - cyApplied - (restRule ? times - 1 : 0);
-        if (fRes < 0 || cRes < 0 || tRes < 0) return null;
-        const fb = rangeFor(fRes, free.length);
-        const cb = rangeFor(cRes, free.length);
-        const tb = rangeFor(tRes, free.length);
-        if (!fb || !cb || !tb) return null;
-        for (let k = 0; k < free.length; k++) {
-          const i = free[k];
-          b.fLo[i] = fb[0]; b.fHi[i] = fb[1];
-          b.cLo[i] = cb[0]; b.cHi[i] = cb[1];
-          b.tLo[i] = tb[0]; b.tHi[i] = tb[1];
+        if (pinFixed && pins.pinned.length) {
+          const fixedSet = pins.pinned;
+          let fRes = fSlots;
+          let cRes = cSlots;
+          let tRes = tSlots;
+          for (let k = 0; k < fixedSet.length; k++) {
+            const i = fixedSet[k];
+            b.fLo[i] = pf[i]; b.fHi[i] = pf[i];
+            b.cLo[i] = pc[i]; b.cHi[i] = pc[i];
+            b.tLo[i] = pf[i] + pc[i]; b.tHi[i] = pf[i] + pc[i];
+            fRes -= pf[i];
+            cRes -= pc[i];
+            tRes -= pf[i] + pc[i];
+          }
+          const free = [];
+          for (let i = 0; i < n; i++) {
+            if (fixedSet.indexOf(i) === -1) free.push(i);
+          }
+          if (fRes < 0 || cRes < 0 || tRes < 0) return null;
+          if (!free.length) {
+            if (fRes !== 0 || cRes !== 0 || tRes !== 0) return null;
+            return b;
+          }
+          const fb2 = bandFor(fRes, free.length);
+          const cb2 = bandFor(cRes, free.length);
+          const tb2 = bandFor(tRes, free.length);
+          for (let k = 0; k < free.length; k++) {
+            const i = free[k];
+            b.fLo[i] = fb2[0]; b.fHi[i] = fb2[1];
+            b.cLo[i] = cb2[0]; b.cHi[i] = cb2[1];
+            b.tLo[i] = tb2[0]; b.tHi[i] = tb2[1];
+          }
         }
-        // 재희: 15:00 요리 고정 → 요리를 최소 1회, 총 담당도 최소 1회
-        if (pinJaehee15 && free.indexOf(ji) !== -1) {
-          if (b.cHi[ji] < 1) return null;
-          b.cLo[ji] = Math.max(b.cLo[ji], 1);
-          b.tLo[ji] = Math.max(b.tLo[ji], 1);
+        if (!sumFits(b.fLo, b.fHi, fSlots) || !sumFits(b.cLo, b.cHi, cSlots) || !sumFits(b.tLo, b.tHi, tSlots)) {
+          return null;
         }
         return b;
       };
@@ -1507,23 +1478,14 @@
           if (nodes > NODE_LIMIT) return false;
           if ((nodes & 7) === 0 && deadline && Date.now() > deadline) return false;
 
-          const first = sequence.length === 0;
-          const second = sequence.length === 1;
-          const fourth = sequence.length === 3;
           const left = times - sequence.length - 1;
           const prev = sequence.length ? sequence[sequence.length - 1] : null;
+          const pats = patternsAt[sequence.length];
 
           // 후보 패턴 정렬: ① 아직 안 나온 조합 우선(조가 매번 바뀌게) ② 연속 같은 역할이 적은 순 ③ 이미 배정이 많은 사람이 적은 순
           const scored = [];
-          for (let k = 0; k < patterns.length; k++) {
-            const pat = patterns[k];
-            // 첫 타임(10:00)에는 '소은'을 어느 역할에도 넣지 않는다
-            if (first && pat.hasRestFirst) continue;
-            // 두 번째 타임(11:30)에는 '예서'가 반드시 요리다
-            if (second && pinYeseo11 && pat.cook.indexOf(yi) === -1) continue;
-            // 네 번째 타임(15:00)에는 '예서'를 빼고(쉼) '재희'를 요리로 넣는다
-            if (fourth && pinYeseoRest15 && pat.cook.indexOf(yi) !== -1) continue;
-            if (fourth && pinJaehee15 && pat.cook.indexOf(ji) === -1) continue;
+          for (let k = 0; k < pats.length; k++) {
+            const pat = pats[k];
             let repeat = 0;
             let load = 0;
             for (let i = 0; i < pat.forest.length; i++) {
@@ -1571,76 +1533,59 @@
         return plan;
       };
 
-      // 아주 큰 설정에서 탐색이 오래 걸리면, 규칙은 그대로 지키면서 자리만 빠르게 채운다
+      // 아주 큰 설정에서 탐색이 오래 걸리면, 고정만 지키고 자리만 빠르게 채운다
       function buildFallback() {
         const fCount = new Array(n).fill(0);
         const cCount = new Array(n).fill(0);
         const plan = [];
         let prevForest = {};
-        let yeseoPlaced = 0;
-        let yeseoTarget = 0;
-        if (ruleOn) {
-          const firstTarget = targets.length ? targets[0].cy : 0;
-          yeseoTarget = Number.isInteger(firstTarget) ? firstTarget : 0;
-        }
         for (let t = 0; t < times; t++) {
+          const pin = pinAt[t];
           const forestIdx = [];
           const cookIdx = [];
-          // 11:30 고정 규칙이 있으면 첫 타임(10:00)은 비워 두고 두 번째 타임부터 넣는다
-          const yeseoWindow = !pinYeseo11 || t >= 1 || yeseoTarget >= times;
-          // 15:00에는 예서를 빼고 재희를 요리에 넣는다
-          const yeseoResting = pinYeseoRest15 && t === 3;
-          if (pinJaehee15 && t === 3 && cookIdx.length < cookPerTime) {
-            cookIdx.push(ji);
+          const used = {};
+          if (pin.forestIdx !== -1) {
+            forestIdx.push(pin.forestIdx);
+            used[pin.forestIdx] = 1;
           }
-          if (ruleOn && !yeseoResting && yeseoWindow && yeseoPlaced < yeseoTarget && cookIdx.length < cookPerTime) {
-            cookIdx.push(yi);
-            yeseoPlaced++;
-          }
-          if (restRule && t > 0 && cookIdx.length < cookPerTime) {
-            cookIdx.push(si);
+          if (pin.cookIdx !== -1) {
+            cookIdx.push(pin.cookIdx);
+            used[pin.cookIdx] = 1;
           }
           const pool = [];
           for (let i = 0; i < n; i++) {
-            if (ruleOn && i === yi) continue;
-            if (cookIdx.indexOf(i) !== -1) continue;
-            if (restRule && t === 0 && i === si) continue;
-            pool.push(i);
+            if (!used[i]) pool.push(i);
           }
           pool.sort((a, b) =>
             fCount[a] - fCount[b] ||
             (prevForest[a] ? 1 : 0) - (prevForest[b] ? 1 : 0) ||
             Math.random() - 0.5
           );
-          if (restRule && t > 0 && cookIdx.indexOf(si) === -1 && pool.indexOf(si) !== -1) {
-            pool.splice(pool.indexOf(si), 1);
-            pool.unshift(si);
-          }
           for (let k = 0; k < pool.length && forestIdx.length < forestPerTime; k++) {
             forestIdx.push(pool[k]);
-          }
-          forestIdx.sort((a, b) => a - b);
-          const inForest = {};
-          for (let k = 0; k < forestIdx.length; k++) {
-            inForest[forestIdx[k]] = 1;
-            fCount[forestIdx[k]]++;
+            used[pool[k]] = 1;
           }
           const cookPool = [];
           for (let i = 0; i < n; i++) {
-            if (inForest[i]) continue;
-            if (cookIdx.indexOf(i) !== -1) continue;
-            if (ruleOn && i === yi) continue;
-            if (restRule && t === 0 && i === si) continue;
-            cookPool.push(i);
+            if (!used[i]) cookPool.push(i);
           }
-          cookPool.sort((a, b) => cCount[a] - cCount[b] || Math.random() - 0.5);
+          cookPool.sort((a, b) =>
+            fCount[a] + cCount[a] - (fCount[b] + cCount[b]) ||
+            cCount[a] - cCount[b] ||
+            Math.random() - 0.5
+          );
           for (let k = 0; k < cookPool.length && cookIdx.length < cookPerTime; k++) {
             cookIdx.push(cookPool[k]);
           }
+          if (forestIdx.length < forestPerTime || cookIdx.length < cookPerTime) return null;
+          forestIdx.sort((a, b) => a - b);
           cookIdx.sort((a, b) => a - b);
-          for (let k = 0; k < cookIdx.length; k++) cCount[cookIdx[k]]++;
           const mark = {};
-          for (let k = 0; k < forestIdx.length; k++) mark[forestIdx[k]] = 1;
+          for (let k = 0; k < forestIdx.length; k++) {
+            mark[forestIdx[k]] = 1;
+            fCount[forestIdx[k]]++;
+          }
+          for (let k = 0; k < cookIdx.length; k++) cCount[cookIdx[k]]++;
           prevForest = mark;
           plan.push({ time: t + 1, forestIdx: forestIdx, cookIdx: cookIdx });
         }
@@ -1651,17 +1596,13 @@
       if (patterns.length > 24000) return buildFallback();
 
       const deadline = Date.now() + 900;
-      for (let c = 0; c < targets.length; c++) {
+      // ① 모두를 floor/ceil 구간에 (고정은 그만큼 늘려서) ② 고정된 사람은 고정 그대로, 나머지가 남은 자리를 공평하게
+      for (let mode = 0; mode < 2; mode++) {
         if (Date.now() > deadline) break;
-        const bands = makeBands(targets[c].cy, targets[c].fS);
+        const bands = makeBands(mode === 1);
         if (!bands) continue;
         const plan = solve(bands, deadline);
         if (plan) return plan;
-      }
-      // 소은 쉬는 규칙까지는 못 맞춰도, 예서 규칙만으로 한 번 더 시도한다
-      if (restRule) {
-        const relaxed = buildFairPlan(n, times, forestPerTime, cookPerTime, yi, -1, ji);
-        if (relaxed) return relaxed;
       }
       return buildFallback();
     }
@@ -1675,10 +1616,10 @@
        - 연속 타임 같은 역할 최소화 + 같은 조 편성 반복 최소화 + 동률 랜덤
        ============================================================ */
     // === WM-PLAN-BEGIN ===
-    // specialIdx('예서'): 3명 이상이면 위드맘에 아예 넣지 않고, 2명이면 카메라 고정.
-    // soeunIdx('소은'): 매 타임 위드맘 수업 고정. jaeheeIdx('재희'): 매 타임 카메라 고정.
-    // 규칙이 서로 부딪히면 예서 → 소은 → 재희 순으로 지키고, 나머지는 공평하게 채운다.
-    function buildWmRolePlan(n, times, teachPerTime, camPerTime, specialIdx, soeunIdx, jaeheeIdx, deadline) {
+    // specialIdx('예서'): 매 타임 카메라 고정. soeunIdx('소은'): 매 타임 수업 고정.
+    // 두 고정이 서로 부딪히면(자리 부족) 지킬 수 있는 고정만 지키고, 나머지는 공평하게 채운다.
+    // 다른 이름은 고정하지 않고 기존 공평 배정으로 채운다.
+    function buildWmRolePlan(n, times, teachPerTime, camPerTime, specialIdx, soeunIdx, deadline) {
       if (!Number.isInteger(n) || n < 2) return null;
       if (!Number.isInteger(times) || times < 1 || times > 12) return null;
       if (!Number.isInteger(teachPerTime) || teachPerTime < 1) return null;
@@ -1688,7 +1629,6 @@
       const idxOf = (v) => (Number.isInteger(v) && v >= 0 && v < n ? v : -1);
       const yi = idxOf(specialIdx);
       const si = idxOf(soeunIdx);
-      const ji = idxOf(jaeheeIdx);
 
       const everyone = [];
       for (let i = 0; i < n; i++) everyone.push(i);
@@ -1708,26 +1648,19 @@
       const band = (T, cnt) => ({ lo: Math.floor(T / cnt), hi: Math.ceil(T / cnt) });
 
       // 고정 규칙 한 벌 만들기 (채울 수 없으면 null)
-      const makeLocks = (useYeseo, useSoeun, useJaehee) => {
+      const makeLocks = (useYeseo, useSoeun) => {
         const fixT = new Array(n).fill(null);
         const fixC = new Array(n).fill(null);
         const setFix = (i, t, c) => {
           fixT[i] = t;
           fixC[i] = c;
         };
-        if (useYeseo && yi !== -1) {
-          if (n >= 3) setFix(yi, 0, 0);
-          else setFix(yi, 0, times);
-        }
+        if (useYeseo && yi !== -1) setFix(yi, 0, times);
         if (useSoeun && si !== -1) {
+          if (si === yi) return null;
           if (fixT[si] !== null && fixT[si] !== times) return null;
           if (fixC[si] !== null) return null;
           setFix(si, times, 0);
-        }
-        if (useJaehee && ji !== -1) {
-          if (fixT[ji] !== null) return null;
-          if (fixC[ji] !== null && fixC[ji] !== times) return null;
-          setFix(ji, 0, times);
         }
 
         // 한 타임에 필요한 수업·카메라 인원을 서로 다른 사람으로 채울 수 있는지
@@ -1755,14 +1688,10 @@
       };
 
       const combos = [
-        [true, true, true],
-        [true, true, false],
-        [true, false, true],
-        [true, false, false],
-        [false, true, true],
-        [false, true, false],
-        [false, false, true],
-        [false, false, false]
+        [true, true],
+        [true, false],
+        [false, true],
+        [false, false]
       ];
 
       const solveLocks = (locks) => {
@@ -1948,7 +1877,7 @@
       // 아주 큰 설정에서 탐색이 오래 걸리면, 고정 규칙만 지키고 자리를 빠르게 채운다
       function buildFallback() {
         for (let c = 0; c < combos.length; c++) {
-          const locks = makeLocks(combos[c][0], combos[c][1], combos[c][2]);
+          const locks = makeLocks(combos[c][0], combos[c][1]);
           if (!locks) continue;
           const plan = [];
           const tCount = new Array(n).fill(0);
@@ -2001,7 +1930,7 @@
       const tried = [];
       for (let c = 0; c < combos.length; c++) {
         if (deadline && Date.now() > deadline) break;
-        const locks = makeLocks(combos[c][0], combos[c][1], combos[c][2]);
+        const locks = makeLocks(combos[c][0], combos[c][1]);
         if (!locks) continue;
         const keySig = locks.fixT.join(",") + "|" + locks.fixC.join(",");
         if (tried.indexOf(keySig) !== -1) continue;
@@ -2013,7 +1942,7 @@
     }
 
     // 여러 번 돌려서 "연속 같은 역할"이 가장 적고 "조 편성"이 가장 다양한 해를 고름 (공정성은 항상 보장)
-    function pickBestWmRolePlan(n, times, teachPerTime, camPerTime, trials, specialIdx, soeunIdx, jaeheeIdx) {
+    function pickBestWmRolePlan(n, times, teachPerTime, camPerTime, trials, specialIdx, soeunIdx) {
       let best = null;
       let bestScore = Infinity;
       const attempts = trials || 40;
@@ -2021,7 +1950,7 @@
       const budget = 1400;
       for (let t = 0; t < attempts; t++) {
         if (t > 0 && Date.now() - startedAt > budget) break;
-        const plan = buildWmRolePlan(n, times, teachPerTime, camPerTime, specialIdx, soeunIdx, jaeheeIdx, startedAt + budget);
+        const plan = buildWmRolePlan(n, times, teachPerTime, camPerTime, specialIdx, soeunIdx, startedAt + budget);
         if (!plan) continue;
         let repeat = 0;
         const seen = {};
@@ -3311,11 +3240,7 @@
         return;
       }
 
-      const yeseoIdx = nameIndex(names, "예서");
-      const soeunIdx = nameIndex(names, "소은");
-      const jaeheeIdx = nameIndex(names, "재희");
-
-      const plan = buildFairPlan(n, state.times2, fpt, cpt, yeseoIdx, soeunIdx, jaeheeIdx);
+      const plan = buildFairPlan(n, state.times2, fpt, cpt, names);
       if (!plan) {
         showToast("배정을 만들지 못했어요. 인원 설정을 조정해 주세요.");
         return;
@@ -3329,20 +3254,8 @@
       });
       const totalCount = forestCount.map((c, i) => c + cookCount[i]);
 
-      // 이름 규칙이 실제로 적용된 사람만 공정성 요약에서 뺀다
-      const skip = [];
-      if (yeseoIdx !== -1 && forestCount[yeseoIdx] === 0) skip.push(yeseoIdx);
-      if (
-        soeunIdx !== -1 &&
-        soeunIdx !== yeseoIdx &&
-        fpt + cpt < n &&
-        totalCount[soeunIdx] === state.times2 - 1 &&
-        plan.length > 0 &&
-        plan[0].forestIdx.indexOf(soeunIdx) === -1 &&
-        plan[0].cookIdx.indexOf(soeunIdx) === -1
-      ) {
-        skip.push(soeunIdx);
-      }
+      // 슬롯 고정이 실제로 걸린 사람만 공정성 요약에서 뺀다 (고정은 계산에만 쓰고 화면에는 안 보인다)
+      const skip = halfPinPlan(names, state.times2, fpt, cpt).pinned.slice();
 
       lastSchedule2 = { plan, forestCount, cookCount, totalCount, names, skip };
       renderForestResults(lastSchedule2);
@@ -3449,9 +3362,8 @@
 
       const yeseoIdx = nameIndex(names, "예서");
       const soeunIdx = nameIndex(names, "소은");
-      const jaeheeIdx = nameIndex(names, "재희");
 
-      const plan = pickBestWmRolePlan(n, times, teachPerTime, camPerTime, 40, yeseoIdx, soeunIdx, jaeheeIdx);
+      const plan = pickBestWmRolePlan(n, times, teachPerTime, camPerTime, 40, yeseoIdx, soeunIdx);
       if (!plan) {
         showToast("이 설정으로는 편차 ≤ 1 배정을 만들 수 없어요. 인원이나 타임당 인원을 조정해 주세요.");
         return;
@@ -3465,16 +3377,13 @@
       });
       const totalCount = teachCount.map((c, i) => c + camCount[i]);
 
-      // 이름 규칙이 실제로 적용된 사람만 공정성 요약에서 뺀다
+      // 고정이 실제로 걸린 사람만 공정성 요약에서 뺀다 (계산에만 쓰고 화면에는 안 보인다)
       const skip = [];
-      if (yeseoIdx !== -1 && ((n >= 3 && totalCount[yeseoIdx] === 0) || (n === 2 && camCount[yeseoIdx] === times))) {
+      if (yeseoIdx !== -1 && camCount[yeseoIdx] === times && teachCount[yeseoIdx] === 0) {
         skip.push(yeseoIdx);
       }
       if (soeunIdx !== -1 && teachCount[soeunIdx] === times && camCount[soeunIdx] === 0) {
         skip.push(soeunIdx);
-      }
-      if (jaeheeIdx !== -1 && camCount[jaeheeIdx] === times && teachCount[jaeheeIdx] === 0) {
-        skip.push(jaeheeIdx);
       }
 
       lastScheduleWm = { plan, teachCount, camCount, totalCount, names, times, teachPerTime, camPerTime, skip };
