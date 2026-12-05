@@ -1259,9 +1259,11 @@
     // === FAIR-PLAN-BEGIN ===
     // specialIdx: 이름이 '예서'인 참여자. 숲에 절대 들어가지 않고, 배정되는 타임에는 항상 요리로만 들어간다.
     //              11:30(두 번째 타임, t === 1)에는 반드시 요리로 들어간다 (그 타임은 쉬지 않는다).
+    //              15:00(네 번째 타임, t === 3)에는 쉬는 자리가 있으면 반드시 쉰다 (배정하지 않는다).
     // restFirstIdx: 이름이 '소은'인 참여자. (쉬는 자리가 있는 타임이면) 첫 타임(10:00)은 쉬고,
     //               전체 타임에서 정확히 1번만 쉰다 (총 담당 = times - 1).
-    function buildFairPlan(n, times, forestPerTime, cookPerTime, specialIdx, restFirstIdx) {
+    // jaeheeIdx: 이름이 '재희'인 참여자. 15:00(네 번째 타임, t === 3)에는 요리로 들어간다.
+    function buildFairPlan(n, times, forestPerTime, cookPerTime, specialIdx, restFirstIdx, jaeheeIdx) {
       if (n < 2 || times < 1 || forestPerTime < 1 || cookPerTime < 1) return null;
       if (forestPerTime + cookPerTime > n) return null;
 
@@ -1274,6 +1276,16 @@
       const restRule = si !== -1;
       // 11:30(두 번째 타임)에 예서를 요리로 고정하는 규칙 (그 타임에 쉴 수 없음)
       const pinYeseo11 = ruleOn && times >= 2 && cookPerTime >= 1;
+
+      // 재희: 15:00에 요리로 고정
+      const jiRaw = idxOf(jaeheeIdx);
+      const ji = jiRaw !== -1 && jiRaw !== yi && (si === -1 || jiRaw !== si) ? jiRaw : -1;
+      // 15:00(네 번째 타임)은 예서가 쉬는 타임이다 (쉴 자리가 있을 때만)
+      const roomToRest15 = forestPerTime + cookPerTime < n;
+      const pinYeseoRest15 = ruleOn && times >= 4 && roomToRest15;
+      // 15:00에 재희를 요리로 고정 (예서가 그 타임에 무조건 요리여야 하고 요리 자리가 1개뿐이면 양보)
+      const pinJaehee15 =
+        ji !== -1 && times >= 4 && cookPerTime >= 1 && !(ruleOn && !roomToRest15 && cookPerTime === 1);
 
       const everyone = [];
       for (let i = 0; i < n; i++) everyone.push(i);
@@ -1338,14 +1350,15 @@
         const seenCy = {};
         const pushCy = (v) => {
           if (!Number.isInteger(v)) return;
-          if (v < (pinYeseo11 ? 1 : 0) || v > Math.min(times, cSlots) || seenCy[v]) return;
+          const cyMax = pinYeseoRest15 ? Math.min(times - 1, cSlots) : Math.min(times, cSlots);
+          if (v < (pinYeseo11 ? 1 : 0) || v > cyMax || seenCy[v]) return;
           seenCy[v] = 1;
           cyCands.push(v);
         };
         if (ruleOn) {
           const tR = rangeFor(tSlots, n);
           if (tR) { pushCy(tR[1]); pushCy(tR[0]); }
-          for (let v = Math.min(times, cSlots); v >= 0; v--) pushCy(v);
+          for (let v = pinYeseoRest15 ? Math.min(times - 1, cSlots) : Math.min(times, cSlots); v >= 0; v--) pushCy(v);
         } else {
           cyCands.push(null);
         }
@@ -1438,6 +1451,12 @@
           b.cLo[i] = cb[0]; b.cHi[i] = cb[1];
           b.tLo[i] = tb[0]; b.tHi[i] = tb[1];
         }
+        // 재희: 15:00 요리 고정 → 요리를 최소 1회, 총 담당도 최소 1회
+        if (pinJaehee15 && free.indexOf(ji) !== -1) {
+          if (b.cHi[ji] < 1) return null;
+          b.cLo[ji] = Math.max(b.cLo[ji], 1);
+          b.tLo[ji] = Math.max(b.tLo[ji], 1);
+        }
         return b;
       };
 
@@ -1490,6 +1509,7 @@
 
           const first = sequence.length === 0;
           const second = sequence.length === 1;
+          const fourth = sequence.length === 3;
           const left = times - sequence.length - 1;
           const prev = sequence.length ? sequence[sequence.length - 1] : null;
 
@@ -1501,6 +1521,9 @@
             if (first && pat.hasRestFirst) continue;
             // 두 번째 타임(11:30)에는 '예서'가 반드시 요리다
             if (second && pinYeseo11 && pat.cook.indexOf(yi) === -1) continue;
+            // 네 번째 타임(15:00)에는 '예서'를 빼고(쉼) '재희'를 요리로 넣는다
+            if (fourth && pinYeseoRest15 && pat.cook.indexOf(yi) !== -1) continue;
+            if (fourth && pinJaehee15 && pat.cook.indexOf(ji) === -1) continue;
             let repeat = 0;
             let load = 0;
             for (let i = 0; i < pat.forest.length; i++) {
@@ -1565,7 +1588,12 @@
           const cookIdx = [];
           // 11:30 고정 규칙이 있으면 첫 타임(10:00)은 비워 두고 두 번째 타임부터 넣는다
           const yeseoWindow = !pinYeseo11 || t >= 1 || yeseoTarget >= times;
-          if (ruleOn && yeseoWindow && yeseoPlaced < yeseoTarget && cookIdx.length < cookPerTime) {
+          // 15:00에는 예서를 빼고 재희를 요리에 넣는다
+          const yeseoResting = pinYeseoRest15 && t === 3;
+          if (pinJaehee15 && t === 3 && cookIdx.length < cookPerTime) {
+            cookIdx.push(ji);
+          }
+          if (ruleOn && !yeseoResting && yeseoWindow && yeseoPlaced < yeseoTarget && cookIdx.length < cookPerTime) {
             cookIdx.push(yi);
             yeseoPlaced++;
           }
@@ -1632,7 +1660,7 @@
       }
       // 소은 쉬는 규칙까지는 못 맞춰도, 예서 규칙만으로 한 번 더 시도한다
       if (restRule) {
-        const relaxed = buildFairPlan(n, times, forestPerTime, cookPerTime, yi, -1);
+        const relaxed = buildFairPlan(n, times, forestPerTime, cookPerTime, yi, -1, ji);
         if (relaxed) return relaxed;
       }
       return buildFallback();
@@ -3285,8 +3313,9 @@
 
       const yeseoIdx = nameIndex(names, "예서");
       const soeunIdx = nameIndex(names, "소은");
+      const jaeheeIdx = nameIndex(names, "재희");
 
-      const plan = buildFairPlan(n, state.times2, fpt, cpt, yeseoIdx, soeunIdx);
+      const plan = buildFairPlan(n, state.times2, fpt, cpt, yeseoIdx, soeunIdx, jaeheeIdx);
       if (!plan) {
         showToast("배정을 만들지 못했어요. 인원 설정을 조정해 주세요.");
         return;
