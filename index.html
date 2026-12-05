@@ -3372,7 +3372,10 @@
       };
       const worst = Math.max(spread(forestCount), spread(cookCount), spread(totalCount));
       const badge = document.getElementById("fairBadge2");
-      badge.textContent = worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`;
+      const keptCount = n - (skip ? skip.length : 0);
+      badge.textContent = keptCount < 2
+        ? "배정 완료"
+        : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`);
     }
 
     function buildResultText2() {
@@ -3502,9 +3505,10 @@
       };
       const worst = Math.max(spread(teachCount), spread(camCount), spread(totalCount));
       const badge = document.getElementById("fairBadgeWm");
-      badge.textContent = worst === 0
-        ? "완벽 균등 배정"
-        : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`);
+      const keptCount = n - (skip ? skip.length : 0);
+      badge.textContent = keptCount < 2
+        ? "배정 완료"
+        : (worst === 0 ? "완벽 균등 배정" : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`));
     }
 
     function buildResultTextWm() {
@@ -3661,9 +3665,10 @@
       };
       const worst = Math.max(spread(aCount), spread(bCount), spread(total));
       const badge = document.getElementById("fairBadgeWd");
-      badge.textContent = worst === 0
-        ? "완벽 균등 배정"
-        : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`);
+      const keptCount = n - (skip ? skip.length : 0);
+      badge.textContent = keptCount < 2
+        ? "배정 완료"
+        : (worst === 0 ? "완벽 균등 배정" : (worst <= 1 ? "균등 배정 완료 (편차 ≤ 1)" : `최대 편차 ${worst}회`));
     }
 
     function buildResultTextWd() {
