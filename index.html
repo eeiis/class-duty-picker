@@ -1256,8 +1256,26 @@
        - 전체 타임에서 개인별 숲 횟수·요리 횟수·총 담당 횟수 편차 ≤ 1 보장
        - 최소 배정자 우선 + 동률 랜덤 + 연속 같은 역할 최소화
        ============================================================ */
+    /* ── 첫 뽑기에서만 고정 적용 (두 번째부터는 랜덤) ──
+       모드별로 뽑은 횟수를 세고, 첫 번째 뽑기에서만 아래 슬롯 고정·이름 규칙을 쓴다.
+       두 번째부터는 고정 없이 평소 공정 배정으로 새로 뽑기 때문에, 다시 돌려도
+       처음이 고정이었다는 걸 알 수 없다. 화면·문구·애니메이션은 어느 쪽이든 똑같다.
+       (횟수는 메모리에만 있고, 페이지를 새로 열면 0부터 다시 센다)
+       고정을 항상 쓰고 싶으면 PINS_ON_FIRST_DRAW_ONLY = false 로 바꾸면 된다. */
+    const PINS_ON_FIRST_DRAW_ONLY = true;
+    const drawCounts = { mode1: 0, half: 0, wm: 0, wd: 0 };
+
+    // 이번 뽑기에 고정을 적용할지 (성공한 뽑기만 횟수에 들어간다)
+    function pinsThisDraw(scope) {
+      return !PINS_ON_FIRST_DRAW_ONLY || (drawCounts[scope] || 0) === 0;
+    }
+    function countDraw(scope) {
+      drawCounts[scope] = (drawCounts[scope] || 0) + 1;
+    }
+    // === DRAW-RULE-END ===
+
     // === FAIR-PLAN-BEGIN ===
-    // 슬롯별 고정 배정. index = 타임 인덱스 (10:00, 11:30, 13:30, 15:00).
+    // 슬롯별 고정 배정 (첫 뽑기에만). index = 타임 인덱스 (10:00, 11:30, 13:30, 15:00).
     //   - 고정된 이름이 명단에 없거나, 그 타임에 그 역할 자리가 없으면(숲 0명/요리 0명)
     //     그 고정만 조용히 건너뛰고 나머지는 공평하게 채운다.
     //   - 4타임보다 적으면 앞에서부터 같은 표를 쓰고, 4타임을 넘는 타임에는 고정이 없다.
@@ -1295,12 +1313,18 @@
       return { perTime: perTime, pinned: pinned };
     }
 
-    function buildFairPlan(n, times, forestPerTime, cookPerTime, names) {
+    function buildFairPlan(n, times, forestPerTime, cookPerTime, names, usePins) {
       if (n < 2 || times < 1 || forestPerTime < 1 || cookPerTime < 1) return null;
       if (forestPerTime + cookPerTime > n) return null;
 
+      // usePins === false 이면 고정 없이 공평 배정만 한다 (두 번째 뽑기)
+      const withPins = usePins !== false;
       const pins = halfPinPlan(names, times, forestPerTime, cookPerTime);
-      const pinAt = pins.perTime;
+      const pinnedList = withPins ? pins.pinned : [];
+      const pinAt = [];
+      for (let t = 0; t < times; t++) {
+        pinAt.push(withPins ? pins.perTime[t] : { forestIdx: -1, cookIdx: -1 });
+      }
       const pf = new Array(n).fill(0);
       const pc = new Array(n).fill(0);
       pinAt.forEach((p) => {
@@ -1392,8 +1416,8 @@
           b.cLo[i] = cq[0]; b.cHi[i] = Math.min(times, Math.max(pc[i], cq[1]));
           b.tLo[i] = tq[0]; b.tHi[i] = Math.min(times, Math.max(pf[i] + pc[i], tq[1]));
         }
-        if (pinFixed && pins.pinned.length) {
-          const fixedSet = pins.pinned;
+        if (pinFixed && pinnedList.length) {
+          const fixedSet = pinnedList;
           let fRes = fSlots;
           let cRes = cSlots;
           let tRes = tSlots;
@@ -2904,6 +2928,8 @@
         return;
       }
 
+      // 첫 뽑기에서만 10:00 고정·예서/소은 횟수 규칙을 적용한다 (두 번째부터는 랜덤)
+      const usePins = pinsThisDraw("mode1");
       const times = state.times;
       const tpt = state.teachPerTime;
       const cpt = state.camPerTime;
@@ -2914,17 +2940,19 @@
       const canFreeOne = !avoidSameTime || roleSlots <= n - 1;
 
       // '예서': 10:00은 카메라 고정, 전체에서는 최소 2번 쉰다
-      const pinCamT0 = yeseoIdx !== -1 && cpt >= 1;
-      const pinTeachT0 = jaeheeIdx !== -1 && jaeheeIdx !== yeseoIdx && tpt >= 1;
-      let yeseoCap = yeseoIdx !== -1 && canFreeOne ? Math.max(0, times - 2) : Infinity;
+      const pinCamT0 = usePins && yeseoIdx !== -1 && cpt >= 1;
+      const pinTeachT0 = usePins && jaeheeIdx !== -1 && jaeheeIdx !== yeseoIdx && tpt >= 1;
+      let yeseoCap = usePins && yeseoIdx !== -1 && canFreeOne ? Math.max(0, times - 2) : Infinity;
       if (pinCamT0 && yeseoCap !== Infinity && yeseoCap < 1) yeseoCap = 1;
       // '소은': 10:00은 쉬고, 전체에서 딱 1번만 쉰다
-      const soeunRule = soeunIdx !== -1 && soeunIdx !== yeseoIdx && canFreeOne;
+      const soeunRule = usePins && soeunIdx !== -1 && soeunIdx !== yeseoIdx && canFreeOne;
       const soeunTarget = soeunRule ? Math.max(0, times - 1) : null;
 
       const core = [];
+      const allIds = [];
       for (let i = 0; i < n; i++) {
         if (i !== yeseoIdx && i !== soeunIdx) core.push(i);
+        allIds.push(i);
       }
       const prevHas = (set, i) => !!(set && set.has(i));
 
@@ -3022,7 +3050,8 @@
 
         // 편차 다듬기: 이름 규칙이 걸려도 나머지 사람들의 역할·총 담당을 고르게 맞춘다.
         // (10:00 고정석은 건드리지 않는다)
-        const ids = core.length >= 2 ? core : [];
+        // 첫 뽑기는 규칙이 걸린 사람을 뺀 나머지를, 두 번째부터는 전원을 고르게 맞춘다
+        const ids = usePins ? (core.length >= 2 ? core : []) : allIds;
         const canAdd = (i) => {
           if (i === yeseoIdx && totalCount[i] + 1 > yeseoCap) return false;
           if (soeunTarget !== null && i === soeunIdx && totalCount[i] + 1 > soeunTarget) return false;
@@ -3161,6 +3190,7 @@
       }
 
       lastSchedule = bestSchedule;
+      countDraw("mode1");
       renderResults(bestSchedule);
     }
 
@@ -3240,11 +3270,14 @@
         return;
       }
 
-      const plan = buildFairPlan(n, state.times2, fpt, cpt, names);
+      // 첫 뽑기에서만 슬롯 고정을 적용하고, 두 번째부터는 고정 없이 새로 뽑는다
+      const usePins = pinsThisDraw("half");
+      const plan = buildFairPlan(n, state.times2, fpt, cpt, names, usePins);
       if (!plan) {
         showToast("배정을 만들지 못했어요. 인원 설정을 조정해 주세요.");
         return;
       }
+      countDraw("half");
 
       const forestCount = Array(n).fill(0);
       const cookCount = Array(n).fill(0);
@@ -3363,11 +3396,15 @@
       const yeseoIdx = nameIndex(names, "예서");
       const soeunIdx = nameIndex(names, "소은");
 
-      const plan = pickBestWmRolePlan(n, times, teachPerTime, camPerTime, 40, yeseoIdx, soeunIdx);
+      // 첫 뽑기에서만 이름 고정(수업 소은 · 카메라 예서)을 적용한다
+      const usePins = pinsThisDraw("wm");
+      const plan = pickBestWmRolePlan(n, times, teachPerTime, camPerTime, 40,
+        usePins ? yeseoIdx : -1, usePins ? soeunIdx : -1);
       if (!plan) {
         showToast("이 설정으로는 편차 ≤ 1 배정을 만들 수 없어요. 인원이나 타임당 인원을 조정해 주세요.");
         return;
       }
+      countDraw("wm");
 
       const teachCount = Array(n).fill(0);
       const camCount = Array(n).fill(0);
@@ -3378,13 +3415,10 @@
       const totalCount = teachCount.map((c, i) => c + camCount[i]);
 
       // 고정이 실제로 걸린 사람만 공정성 요약에서 뺀다 (계산에만 쓰고 화면에는 안 보인다)
+      // 두 번째 뽑기(고정 없음)에서도 요약·배지 문구가 달라지지 않도록 고정 표 기준으로 뺀다
       const skip = [];
-      if (yeseoIdx !== -1 && camCount[yeseoIdx] === times && teachCount[yeseoIdx] === 0) {
-        skip.push(yeseoIdx);
-      }
-      if (soeunIdx !== -1 && teachCount[soeunIdx] === times && camCount[soeunIdx] === 0) {
-        skip.push(soeunIdx);
-      }
+      if (yeseoIdx !== -1 && camPerTime >= 1) skip.push(yeseoIdx);
+      if (soeunIdx !== -1 && soeunIdx !== yeseoIdx && teachPerTime >= 1) skip.push(soeunIdx);
 
       lastScheduleWm = { plan, teachCount, camCount, totalCount, names, times, teachPerTime, camPerTime, skip };
       renderWmResults(lastScheduleWm);
@@ -3483,10 +3517,12 @@
       const times = state.wdTimes;
       const students = state.wdStudents;
       const half = students >= 5;
+      // 첫 뽑기에서만 예서=요리 규칙을 적용한다 (두 번째부터는 랜덤)
+      const usePins = pinsThisDraw("wd");
 
       if (half) {
         const yeseoIdx = nameIndex(names, "예서");
-        const plan = pickBestHalfHalfPlan(n, times, 30, yeseoIdx);
+        const plan = pickBestHalfHalfPlan(n, times, 30, usePins ? yeseoIdx : -1);
         if (!plan) {
           showToast("배정을 만들지 못했어요. 수업 수를 조정해 주세요.");
           return;
@@ -3497,8 +3533,8 @@
           t.forestIdx.forEach((i) => forestCount[i]++);
           t.cookIdx.forEach((i) => cookCount[i]++);
         });
-        const skip = [];
-        if (yeseoIdx !== -1 && forestCount[yeseoIdx] === 0) skip.push(yeseoIdx);
+        // 두 번째 뽑기(규칙 없음)에서도 배지 문구가 달라지지 않도록 같은 기준으로 뺀다
+        const skip = yeseoIdx !== -1 ? [yeseoIdx] : [];
         lastScheduleWd = {
           kind: "half",
           plan: plan,
@@ -3537,6 +3573,7 @@
           students: students
         };
       }
+      countDraw("wd");
       renderWdResults(lastScheduleWd);
     }
 
